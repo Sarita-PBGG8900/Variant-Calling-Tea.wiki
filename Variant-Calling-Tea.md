@@ -93,4 +93,96 @@ done
 
 echo "Job finished at: $(date)"
 ```
+# Reference genome download and index
+```
+#!/bin/bash
+#SBATCH --job-name=bwa_index         # Job name
+#SBATCH --partition=batch             # Partition (queue) name
+#SBATCH --ntasks=1                    # Run on a single CPU
+#SBATCH --mem=64gb                     # Job memory request
+#SBATCH --time=02:00:00               # Time limit hrs:min:sec
+#SBATCH --output=bwa_index.%j.out    # Standard output log
+#SBATCH --error=bwa_index.%j.err     # Standard error log
+#SBATCH --mail-type=END,FAIL          # Mail events (NONE, BEGIN, END, FAIL, AL>
+#SBATCH --mail-user=sp66927@uga.edu  # Where to send mail (change username@uga.>
+
+ml BWA/0.7.18-GCCcore-13.3.0
+ml SAMtools/1.19.2-GCC-13.2.0
+bwa index tea_TGY_reference.fasta
+samtools faidx tea_TGY_reference.fasta
+```
+
+# Read alignment (read_alignment.sh)
+```
+#!/bin/bash
+#SBATCH --job-name=BWA_Mapping
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=72:00:00
+#SBATCH --output=BWA_Mapping.%j.out
+#SBATCH --error=BWA_Mapping.%j.err
+
+set -euo pipefail
+
+ml BWA/0.7.18-GCCcore-13.3.0
+ml SAMtools/1.21-GCC-13.3.0
+
+TRIMMED_DIR=/scratch/sp66927/raw_data/9_Fastq_Fastp_Trimmed_Part2/fastq
+REF_DIR=/scratch/sp66927/raw_data/5_Mapping/1_TGY
+REF=${REF_DIR}/tea_TGY_reference.fasta
+OUTPUT_DIR=/scratch/sp66927/raw_data/5_Mapping/alignment_sorted
+THREADS=${SLURM_CPUS_PER_TASK:-4}
+mkdir -p "$OUTPUT_DIR"
+
+if [ ! -f "${REF}.bwt" ]; then
+    echo "Indexing reference genome..."
+    bwa index "$REF"
+fi
+
+echo "Starting BWA Mapping: $(date)"
+
+for R1 in "$TRIMMED_DIR"/*_file1.trimmed.fastq; do
+
+    [ -e "$R1" ] || { echo "No R1 files found."; exit 1; }
+
+    R2="${R1/_file1.trimmed.fastq/_file2.trimmed.fastq}"
+    SAMPLE=$(basename "$R1" _file1.trimmed.fastq)
+
+    if [ ! -f "$R2" ]; then
+        echo "WARNING: R2 not found for $SAMPLE, skipping..."
+        continue
+    fi
+
+    echo "Processing: $SAMPLE"
+
+    bwa mem \
+        -t "$THREADS" \
+        -R "@RG\tID:${SAMPLE}\tSM:${SAMPLE}\tPL:ILLUMINA\tLB:${SAMPLE}\tPU:${SAMPLE}.unit1" \
+        "$REF" "$R1" "$R2" \
+        | samtools view -b - \
+        | samtools sort -@ "$THREADS" \
+            -o "$OUTPUT_DIR/${SAMPLE}_sorted.bam" -
+
+    samtools index "$OUTPUT_DIR/${SAMPLE}_sorted.bam"
+
+    samtools flagstat "$OUTPUT_DIR/${SAMPLE}_sorted.bam" \
+        > "$OUTPUT_DIR/${SAMPLE}_sorted.stats"
+
+    echo "Done: $SAMPLE at $(date)"
+done
+
+echo "All samples mapped: $(date)"
+
+echo "MAPPING SUMMARY"
+for STATS in "$OUTPUT_DIR"/*.stats; do
+    SAMPLE=$(basename "$STATS" _sorted.stats)
+    RATE=$(grep "mapped (" "$STATS" | head -n 1 | awk '{print $5}' | tr -d '(')
+    echo "$SAMPLE: $RATE mapped"
+done
+
+```
 
