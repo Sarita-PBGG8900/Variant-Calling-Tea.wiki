@@ -188,7 +188,7 @@ done
 ```
 GATKDIR=/scratch/sp66927/raw_data/11_GATK
 BAMDIR=${GATKDIR}/1_Diploid_BAM
-REF=${GATKDIR}/2_TGY_Reference
+REF=${GATKDIR}/2_TGY_Reference/tea_TGY_reference.fasta
 
 RGDIR=${GATKDIR}/3_read_groups
 DUPDIR=${GATKDIR}/4_mark_duplicates
