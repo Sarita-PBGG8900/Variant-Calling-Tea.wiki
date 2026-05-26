@@ -322,6 +322,81 @@ echo "===================================="
 echo "ALL 76 SAMPLES COMPLETED SUCCESSFULLY"
 echo "===================================="
 ```
+# Final Step
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/final_exam_2026/7_GATK/Final_SNP_Filtering.%j.out
+#SBATCH --error=/scratch/sp66927/final_exam_2026/7_GATK/Final_SNP_Filtering.%j.err
 
+set -euo pipefail
 
+GATKDIR=/scratch/sp66927/final_exam_2026/7_GATK
+REF=${GATKDIR}/Lst.genome.fasta
+JOINTDIR=${GATKDIR}/10_joint_vcf
+FINALDIR=${GATKDIR}/11_Final_Filtered_SNPs
+
+mkdir -p $FINALDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+ml BCFtools/1.21-GCC-13.3.0
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/Sweetgum_76_samples_raw.vcf" \
+    -select-type SNP \
+    -O "$FINALDIR/Sweetgum_76_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/Sweetgum_76_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/Sweetgum_76_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    --exclude-filtered \
+    -V "$FINALDIR/Sweetgum_76_samples_final_SNP_filtered.vcf.gz" \
+    -O "$FINALDIR/Sweetgum_76_samples_final_SNP_PASS.vcf.gz"
+
+bcftools view \
+    -i 'F_MISSING<=0.5 && MAF>=0.05' \
+    "$FINALDIR/Sweetgum_76_samples_final_SNP_PASS.vcf.gz" \
+    -Oz \
+    -o "$FINALDIR/Sweetgum_76_samples_MAF05_Missing50_Filtered.vcf.gz"
+bcftools index "$FINALDIR/Sweetgum_76_samples_MAF05_Missing50_Filtered.vcf.gz"
+
+echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
+```
+# Sample_map.txt
+```
+inal_AA1_BR_Variant_raw        /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_AA1_BR_Variant_raw.g.vcf
+Final_AA2_BR_Variant_raw        /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_AA2_BR_Variant_raw.g.vcf
+Final_AA3_BR_Variant_raw        /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_AA3_BR_Variant_raw.g.vcf
+Final_AA4_BR_Variant_raw        /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_AA4_BR_Variant_raw.g.vcf
+Final_AA5_BR_Variant_raw        /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_AA5_BR_Variant_raw.g.vcf
+Final_AA6_BR_Variant_raw        /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_AA6_BR_Variant_raw.g.vcf
+Final_Atlbot1_BR_Variant_raw    /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Atlbot1_BR_Variant_raw.g.vcf
+Final_Atlbot2_BR_Variant_raw    /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Atlbot2_BR_Variant_raw.g.vcf
+Final_Atlbot3_BR_Variant_raw    /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Atlbot3_BR_Variant_raw.g.vcf
+Final_Avry1_BR_Variant_raw      /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Avry1_BR_Variant_raw.g.vcf
+Final_Cairo1_BR_Variant_raw     /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Cairo1_BR_Variant_raw.g.vcf
+Final_Cambrg1_BR_Variant_raw    /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Cambrg1_BR_Variant_raw.g.vcf
+Final_Cox1_BR_Variant_raw       /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Cox1_BR_Variant_raw.g.vcf
+Final_Cox2_BR_Variant_raw       /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Cox2_BR_Variant_raw.g.vcf
+Final_Cox3_BR_Variant_raw       /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Cox3_BR_Variant_raw.g.vcf
+Final_Cox4_BR_Variant_raw       /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Cox4_BR_Variant_raw.g.vcf
+Final_Hunt1_BR_Variant_raw      /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Hunt1_BR_Variant_raw.g.vcf
+Final_Hunt2_BR_Variant_raw      /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Hunt2_BR_Variant_raw.g.vcf
+Final_Jcraul1_BR_Variant_raw    /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Jcraul1_BR_Variant_raw.g.vcf
+Final_Jcraul2_BR_Variant_raw    /scratch/sp66927/final_exam_2026/7_GATK/8_final_gvcf/Final_Jcraul2_BR_Variant_raw.g.vcf
 ```
