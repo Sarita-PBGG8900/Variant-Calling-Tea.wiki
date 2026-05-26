@@ -1,3 +1,33 @@
+# Code to rename file name 
+```
+#!/bin/bash
+#SBATCH --job-name=rename_bam
+#SBATCH --output=rename_bam_%j.out
+#SBATCH --error=rename_bam_%j.err
+#SBATCH --time=00:30:00
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --partition=batch
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=1gb
+
+DIR="/scratch/sp66927/raw_data/5_Mapping/alignment_sorted/2_Polyploid"
+
+cd "$DIR"
+
+for file in *.bam *.bam.bai; do
+    [ -e "$file" ] || continue
+    newname=$(echo "$file" | cut -d'_' -f3-)
+    if [ "$file" != "$newname" ]; then
+        echo "Renaming: $file -> $newname"
+        mv "$file" "$newname"
+    fi
+done
+
+echo "Done!"
+```
+
+
 # GATK_VARIANT_CALLING
 ```
 #/bin/bash
