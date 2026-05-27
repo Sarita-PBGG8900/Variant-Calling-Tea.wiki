@@ -537,3 +537,136 @@ CM029705.1
 CM029706.1
 CM029707.1
 ```
+
+## Merge vcf `merge.vcf` (Step 20, Joint Genotyping and Genotype GVCfs)
+```
+!/bin/bash
+#SBATCH --job-name=GenomicsDBImport
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/raw_data/11_GATK/GenomicsDBImport.%j.out
+#SBATCH --error=/scratch/sp66927/raw_data/11_GATK/GenomicsDBImport.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/raw_data/11_GATK
+REF=${GATKDIR}/tea_TGY_reference.fasta
+SAMPLEMAP=${GATKDIR}/sample_map.txt
+DBDIR=${GATKDIR}/10_genomicsdb
+OUTDIR=${GATKDIR}/11_joint_vcf
+
+mkdir -p $DBDIR $OUTDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+rm -rf ${DBDIR}/my_database
+
+gatk GenomicsDBImport \
+    --sample-name-map $SAMPLEMAP \
+    --genomicsdb-workspace-path ${DBDIR}/my_database \
+    CM029693.1
+    CM029694.1
+    CM029695.1
+    CM029696.1
+    CM029697.1
+    CM029698.1
+    CM029699.1
+    CM029700.1
+    CM029701.1
+    CM029702.1
+    CM029703.1
+    CM029704.1
+    CM029705.1
+    CM029706.1
+    CM029707.1
+    --reader-threads 4
+gatk GenotypeGVCFs \
+    -R $REF \
+    -V gendb://${DBDIR}/my_database \
+    -O ${OUTDIR}/DiploidTea_79_samples_raw.vcf
+
+echo "Joint genotyping completed."
+echo "Output: ${OUTDIR}/DiploidTea_79_samples_raw.vcf"
+```
+## Step 21,22, and 23 (Re-extract SNPs and Indels, refilter SNPs and Indels, filter vcf for missing data and minor allele frequency)
+
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/raw_data/11_GATK/Final_SNP_Filtering.%j.out
+#SBATCH --error=/scratch/sp66927/raw_data/11_GATK/Final_SNP_Filtering.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/raw_data/11_GATK
+REF=${GATKDIR}/tea_TGY_reference.fasta
+JOINTDIR=${GATKDIR}/11_joint_vcf
+FINALDIR=${GATKDIR}/12_Final_Filtered_SNPs
+
+mkdir -p $FINALDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+ml BCFtools/1.21-GCC-13.3.0
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/DiploidTea_79_samples_raw.vcf" \
+    -select-type SNP \
+    -O "$FINALDIR/DiploidTea_79_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/DiploidTea_79_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/DiploidTea_79_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    --exclude-filtered \
+    -V "$FINALDIR/DiploidTea_79_samples_final_SNP_filtered.vcf.gz" \
+    -O "$FINALDIR/DiploidTea_79_samples_final_SNP_PASS.vcf.gz"
+
+bcftools view \
+    -i 'F_MISSING<=0.5 && MAF>=0.05' \
+    "$FINALDIR/DiploidTea_79_samples_final_SNP_PASS.vcf.gz" \
+    -Oz \
+    -o "$FINALDIR/DiploidTea_79_samples_MAF05_Missing50_Filtered.vcf.gz"
+bcftools index "$FINALDIR/DiploidTea_79_samples_MAF05_Missing50_Filtered.vcf.gz"
+
+# For indel
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/DiploidTea_79_samples_raw.vcf" \
+    -select-type INDEL \
+    -O "$FINALDIR/All_samples_final_INDEL.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/All_samples_final_INDEL.vcf.gz" \
+    -O "$FINALDIR/All_samples_final_INDEL_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 200.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 10.0"
+
+gatk SelectVariants \
+    --exclude-filtered \
+    -V "$FINALDIR/All_samples_final_INDEL_filtered.vcf.gz" \
+    -O "$FINALDIR/All_samples_final_INDEL_PASS.vcf.gz"
+
+echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
+```
