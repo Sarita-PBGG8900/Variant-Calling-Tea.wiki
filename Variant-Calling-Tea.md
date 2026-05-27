@@ -324,3 +324,157 @@ echo "===================================="
 echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
 echo "===================================="
 ```
+# Actual code run 
+```
+#!/bin/bash
+#SBATCH --job-name=step9to19
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=72:00:00
+#SBATCH --output=/scratch/sp66927/raw_data/11_GATK/step9to19.%j.out
+#SBATCH --error=/scratch/sp66927/raw_data/11_GATK/step9to19.%j.err
+
+GATKDIR=/scratch/sp66927/raw_data/11_GATK
+BAMDIR=${GATKDIR}/1_Diploid_BAM
+REF=${GATKDIR}/2_TGY_Reference/tea_TGY_reference.fasta
+
+RGDIR=${GATKDIR}/3_read_groups
+DUPDIR=${GATKDIR}/4_mark_duplicates
+METRICSDIR=${GATKDIR}/5_metrics
+VCFDIR=${GATKDIR}/6_initial_vcf
+FILTERDIR=${GATKDIR}/7_filtered_snps
+BQSRDIR=${GATKDIR}/8_bqsr
+FINALDIR=${GATKDIR}/9_final_gvcf
+
+mkdir -p $RGDIR $DUPDIR $METRICSDIR $VCFDIR $FILTERDIR $BQSRDIR $FINALDIR
+
+# Load modules
+ml picard/3.3.0-Java-17
+ml SAMtools/1.21-GCC-13.3.0
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+# LOOP THROUGH ALL 79 BAM FILES
+for BAM in ${BAMDIR}/*_sorted.bam; do
+
+    BASENAME=$(basename "$BAM")
+    SAMPLE=${BASENAME%_sorted.bam}
+
+    echo "===================================="
+    echo "Processing sample: $SAMPLE"
+    echo "Start Time: $(date)"
+    echo "===================================="
+
+    # 1. ADD READ GROUPS
+    java -Xmx40g -jar $EBROOTPICARD/picard.jar AddOrReplaceReadGroups \
+        I=$BAM \
+        O=${RGDIR}/Final_${SAMPLE}_sorted_read_groups.bam \
+        RGID=$SAMPLE \
+        RGLB=$SAMPLE \
+        RGPL=ILLUMINA \
+        RGPU=${SAMPLE}.unit1 \
+        RGSM=$SAMPLE
+
+    samtools index ${RGDIR}/Final_${SAMPLE}_sorted_read_groups.bam
+
+    # 2. MARK DUPLICATES (using MarkDuplicates - more stable on HPC)
+    gatk --java-options "-Xmx40g" MarkDuplicates \
+        -I ${RGDIR}/Final_${SAMPLE}_sorted_read_groups.bam \
+        -M ${DUPDIR}/Final_${SAMPLE}_metrics_dup.txt \
+        -O ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam
+
+    samtools index ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam
+
+    # 3. ALIGNMENT METRICS
+    java -Xmx40g -jar $EBROOTPICARD/picard.jar CollectAlignmentSummaryMetrics \
+        R=$REF \
+        INPUT=${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        OUTPUT=${METRICSDIR}/Final_${SAMPLE}_Alignment_metrics.txt
+
+    # 4. INITIAL VARIANT CALLING
+    gatk --java-options "-Xmx40g" HaplotypeCaller \
+        -R $REF \
+        -I ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        -O ${VCFDIR}/Final_${SAMPLE}_Variant_raw.vcf
+
+    # 5. EXTRACT SNPs and Indels
+    gatk --java-options "-Xmx40g" SelectVariants \
+        -R $REF \
+        -V ${VCFDIR}/Final_${SAMPLE}_Variant_raw.vcf \
+        -select-type SNP \
+        -O ${FILTERDIR}/Final_${SAMPLE}_SNP_raw.vcf
+
+    gatk --java-options "-Xmx40g" SelectVariants \
+        -R $REF \
+        -V ${VCFDIR}/Final_${SAMPLE}_Variant_raw.vcf \
+        -select-type INDEL \
+        -O ${FILTERDIR}/Final_${SAMPLE}_INDEL_raw.vcf
+
+    # 6. FILTER SNPs and Indels
+    gatk --java-options "-Xmx40g" VariantFiltration \
+        -R $REF \
+        -V ${FILTERDIR}/Final_${SAMPLE}_SNP_raw.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_SNP_filtered.vcf \
+        --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+        --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+        --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+        --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+    gatk --java-options "-Xmx40g" VariantFiltration \
+        -R $REF \
+        -V ${FILTERDIR}/Final_${SAMPLE}_INDEL_raw.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_INDEL_filtered.vcf \
+        --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+        --filter-name "FS_filter"  --filter-expression "FS > 200.0" \
+        --filter-name "SOR_filter" --filter-expression "SOR > 10.0"
+
+    # 7. KEEP PASS SNPs and Indels ONLY
+    gatk --java-options "-Xmx40g" SelectVariants \
+        -R $REF \
+        --exclude-filtered \
+        -V ${FILTERDIR}/Final_${SAMPLE}_SNP_filtered.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_BR_SNP_filtered.vcf
+
+    gatk --java-options "-Xmx40g" SelectVariants \
+        -R $REF \
+        --exclude-filtered \
+        -V ${FILTERDIR}/Final_${SAMPLE}_INDEL_filtered.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_BR_INDEL_filtered.vcf
+
+    # 8. BASE RECALIBRATION TABLE
+    gatk --java-options "-Xmx40g" BaseRecalibrator \
+        -R $REF \
+        -I ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        --known-sites ${FILTERDIR}/Final_${SAMPLE}_BR_SNP_filtered.vcf \
+        --known-sites ${FILTERDIR}/Final_${SAMPLE}_BR_INDEL_filtered.vcf \
+        -O ${BQSRDIR}/Final_${SAMPLE}_Recalibration_data.table
+
+    # 9. APPLY BQSR
+    gatk --java-options "-Xmx40g" ApplyBQSR \
+        -R $REF \
+        -I ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        --bqsr-recal-file ${BQSRDIR}/Final_${SAMPLE}_Recalibration_data.table \
+        -O ${BQSRDIR}/Final_${SAMPLE}_BR_reads.bam
+
+    samtools index ${BQSRDIR}/Final_${SAMPLE}_BR_reads.bam
+
+    # 10. FINAL GVCF VARIANT CALLING
+    gatk --java-options "-Xmx40g" HaplotypeCaller \
+        -R $REF \
+        -I ${BQSRDIR}/Final_${SAMPLE}_BR_reads.bam \
+        -O ${FINALDIR}/Final_${SAMPLE}_BR_Variant_raw.g.vcf \
+        -ERC GVCF
+
+    echo "Completed sample: $SAMPLE"
+    echo "End Time: $(date)"
+    echo ""
+
+done
+
+echo "===================================="
+echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
+echo "===================================="
+```
