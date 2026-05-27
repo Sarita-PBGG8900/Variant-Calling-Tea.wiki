@@ -478,3 +478,40 @@ echo "===================================="
 echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
 echo "===================================="
 ```
+## Viewing the number of chromosome intervals in the reference genome
+```
+grep ">" tea_TGY_reference.fasta | head -30
+```
+## output
+```
+>CM029693.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 1, whole genome shotgun sequence
+>CM029694.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 2, whole genome shotgun sequence
+>CM029695.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 3, whole genome shotgun sequence
+>CM029696.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 4, whole genome shotgun sequence
+>CM029697.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 5, whole genome shotgun sequence
+>CM029698.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 6, whole genome shotgun sequence
+>CM029699.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 7, whole genome shotgun sequence
+>CM029700.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 8, whole genome shotgun sequence
+>CM029701.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 9, whole genome shotgun sequence
+>CM029702.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 10, whole genome shotgun sequence
+>CM029703.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 11, whole genome shotgun sequence
+>CM029704.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 12, whole genome shotgun sequence
+>CM029705.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 13, whole genome shotgun sequence
+>CM029706.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 14, whole genome shotgun sequence
+>CM029707.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 15, whole genome shotgun sequence
+>JAFLEL010000103.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00000190, whole genome shotgun sequence
+>JAFLEL010000087.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00000622, whole genome shotgun sequence
+>JAFLEL010000132.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00001762, whole genome shotgun sequence
+>JAFLEL010000036.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00002077, whole genome shotgun sequence
+>JAFLEL010000070.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00003887, whole genome shotgun sequence
+>JAFLEL010000063.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00004102, whole genome shotgun sequence
+>JAFLEL010000080.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00004237, whole genome shotgun sequence
+>JAFLEL010000027.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00004443, whole genome shotgun sequence
+>JAFLEL010000111.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00004451, whole genome shotgun sequence
+>JAFLEL010000123.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00004755, whole genome shotgun sequence
+>JAFLEL010000092.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00005625, whole genome shotgun sequence
+>JAFLEL010000158.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00006902, whole genome shotgun sequence
+>JAFLEL010000152.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00007365, whole genome shotgun sequence
+>JAFLEL010000047.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00008266, whole genome shotgun sequence
+>JAFLEL010000161.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00009171, whole genome shotgun sequence
+```
