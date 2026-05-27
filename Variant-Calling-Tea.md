@@ -482,7 +482,7 @@ echo "===================================="
 ```
 grep ">" tea_TGY_reference.fasta | head -30
 ```
-## output
+## Output (15 Chromosomes, CM029693.1 - CM029707.1, many small scaffolds, unplaced)
 ```
 >CM029693.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 1, whole genome shotgun sequence
 >CM029694.1 Camellia sinensis var. sinensis cultivar Tieguanyin chromosome 2, whole genome shotgun sequence
@@ -514,4 +514,26 @@ grep ">" tea_TGY_reference.fasta | head -30
 >JAFLEL010000152.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00007365, whole genome shotgun sequence
 >JAFLEL010000047.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00008266, whole genome shotgun sequence
 >JAFLEL010000161.1 Camellia sinensis var. sinensis cultivar Tieguanyin tig00009171, whole genome shotgun sequence
+```
+GATK reads only the first word after >, which is CM029693.1 — so your intervals. The list must match that exactly.
+```
+grep ">" /scratch/sp66927/raw_data/11_GATK/tea_TGY_reference.fasta |     grep "CM0" |     awk '{print $1}' |     sed 's/>//'     > /scratch/sp66927/raw_data/11_GATK/intervals.list
+```
+# `interval.list` file in the `11_GATK` folder, which looks like the following
+```
+CM029693.1
+CM029694.1
+CM029695.1
+CM029696.1
+CM029697.1
+CM029698.1
+CM029699.1
+CM029700.1
+CM029701.1
+CM029702.1
+CM029703.1
+CM029704.1
+CM029705.1
+CM029706.1
+CM029707.1
 ```
