@@ -670,3 +670,7 @@ gatk SelectVariants \
 
 echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
 ```
+
+```
+ls /scratch/sp66927/raw_data/11_GATK/7_filtered_snps/ | grep -c "\.vcf.idx$" 
+```
