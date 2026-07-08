@@ -464,3 +464,9 @@ done
 
 echo "All files compressed and indexed."
 ```
+## teraploid 
+```
+A01_LL01 /scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/7_final_gvcf/Final_AACCTA_384D_A01_LL01_BR_Variant_raw.g.vcf.gz
+E01_TGMTC_BL /scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/7_final_gvcf/Final_ATCCTG_384D_E01_TGMTCBL_BR_Variant_raw.g.vcf.gz
+E03_BudyLee /scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/7_final_gvcf/ Final_TCGGCG_384D_E03_MSUBudyLee_BR_Variant_raw.g.vcf.gz
+```
