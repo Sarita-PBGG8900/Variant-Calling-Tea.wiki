@@ -423,16 +423,16 @@ B04_SochiN      /scratch/sp66927/raw_data/11_GATK/9_final_gvcf/Final_B04_SochiN_
 #SBATCH --mail-user=sp66927@uga.edu
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=64gb
+#SBATCH --mem=32gb
 #SBATCH --time=24:00:00
 #SBATCH --output=/scratch/sp66927/raw_data/11_GATK/GenomicsDBImport.%j.out
 #SBATCH --error=/scratch/sp66927/raw_data/11_GATK/GenomicsDBImport.%j.err
 
 set -euo pipefail
 
-GATKDIR=/scratch/sp66927/raw_data/11_GATK
-REF=${GATKDIR}/tea_TGY_reference.fasta
-SAMPLEMAP=${GATKDIR}/sample_map.txt
+GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
+REF=${GATKDIR}/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
+SAMPLEMAP=${GATKDIR}/jgy_sample_map.txt
 DBDIR=${GATKDIR}/10_genomicsdb
 OUTDIR=${GATKDIR}/11_joint_vcf
 
@@ -445,29 +445,29 @@ rm -rf ${DBDIR}/my_database
 gatk GenomicsDBImport \
     --sample-name-map $SAMPLEMAP \
     --genomicsdb-workspace-path ${DBDIR}/my_database \
-    CM029693.1
-    CM029694.1
-    CM029695.1
-    CM029696.1
-    CM029697.1
-    CM029698.1
-    CM029699.1
-    CM029700.1
-    CM029701.1
-    CM029702.1
-    CM029703.1
-    CM029704.1
-    CM029705.1
-    CM029706.1
-    CM029707.1
+>GWHGGGN00000001.1
+>GWHGGGN00000002.1
+>GWHGGGN00000003.1
+>GWHGGGN00000004.1
+>GWHGGGN00000005.1
+>GWHGGGN00000006.1
+>GWHGGGN00000007.1
+>GWHGGGN00000008.1
+>GWHGGGN00000009.1
+>GWHGGGN00000010.1
+>GWHGGGN00000011.1
+>GWHGGGN00000012.1
+>GWHGGGN00000013.1
+>GWHGGGN00000014.1
+>GWHGGGN00000015.1
     --reader-threads 4
 gatk GenotypeGVCFs \
     -R $REF \
     -V gendb://${DBDIR}/my_database \
-    -O ${OUTDIR}/DiploidTea_79_samples_raw.vcf
+    -O ${OUTDIR}/DiploidTea_81_samples_raw.vcf
 
 echo "Joint genotyping completed."
-echo "Output: ${OUTDIR}/DiploidTea_79_samples_raw.vcf"
+echo "Output: ${OUTDIR}/DiploidTea_81_samples_raw.vcf"
 ```
 ## Step 21,22, and 23 (Re-extract SNPs and Indels, refilter SNPs and Indels, filter vcf for missing data and minor allele frequency)
 
