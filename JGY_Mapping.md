@@ -387,6 +387,8 @@ for f in Final_*_BR_Variant_raw.g.vcf*; do
     echo "$f  -->  $newname"
 done
 ```
+## save in gz and tbi
+
 ```
 #!/bin/bash
 
@@ -399,4 +401,35 @@ for f in Final_*_BR_Variant_raw.g.vcf*; do
         mv -v "$f" "$newname"
     fi
 done
+```
+# Important
+```
+#!/bin/bash
+#SBATCH --job-name=bgzip_tabix
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16gb
+#SBATCH --time=12:00:00
+#SBATCH --output=/scratch/sp66927/tea_vcf/1_GATK/bgzip_tabix.%j.out
+#SBATCH --error=/scratch/sp66927/tea_vcf/1_GATK/bgzip_tabix.%j.err
+
+set -euo pipefail
+
+ml SAMtools/1.21-GCC-13.3.0
+ml  HTSlib/1.23.1-GCC-13.3.0   # provides bgzip/tabix if not bundled with samtools module — check with `ml spider HTSlib` if this fails
+
+GVCFDIR=/scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf   # <-- adjust to your actual gvcf directory
+
+cd "$GVCFDIR"
+
+for f in *.g.vcf; do
+    echo "Compressing and indexing: $f"
+    bgzip -c "$f" > "${f}.gz"
+    tabix -p vcf "${f}.gz"
+done
+
+echo "All files compressed and indexed."
 ```
