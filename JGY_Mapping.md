@@ -375,3 +375,28 @@ echo "============================================"
 echo "Pipeline complete: $(date)"
 echo "============================================"
 ```
+## To change the file name without moving  just to check or preview  
+```
+#!/bin/bash
+
+DIR=/scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf
+cd "$DIR" || exit 1
+
+for f in Final_*_BR_Variant_raw.g.vcf*; do
+    newname=$(echo "$f" | sed -E 's/Final_[A-Za-z0-9]+_384D_/Final_/')
+    echo "$f  -->  $newname"
+done
+```
+```
+#!/bin/bash
+
+DIR=/scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf
+cd "$DIR" || exit 1
+
+for f in Final_*_BR_Variant_raw.g.vcf*; do
+    newname=$(echo "$f" | sed -E 's/Final_[A-Za-z0-9]+_384D_/Final_/')
+    if [ "$f" != "$newname" ]; then
+        mv -v "$f" "$newname"
+    fi
+done
+```
