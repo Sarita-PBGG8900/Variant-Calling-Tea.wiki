@@ -470,3 +470,54 @@ A01_LL01 /scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/7_final_gvcf/Final_AACCTA_
 E01_TGMTC_BL /scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/7_final_gvcf/Final_ATCCTG_384D_E01_TGMTCBL_BR_Variant_raw.g.vcf.gz
 E03_BudyLee /scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/7_final_gvcf/ Final_TCGGCG_384D_E03_MSUBudyLee_BR_Variant_raw.g.vcf.gz
 ```
+# Joint vcf for tetraploid
+```
+#!/bin/bash
+#SBATCH --job-name=GenomicsDBImport
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/GenomicsDBImport.%j.out
+#SBATCH --error=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/GenomicsDBImport.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk
+REF=${GATKDIR}/2_JGY_Hap_A_B/GWHGGGN00000000.1.genome.fasta
+SAMPLEMAP=${GATKDIR}/teraploid.txt
+DBDIR=${GATKDIR}/8_genomicsdb
+OUTDIR=${GATKDIR}/9_joint_vcf
+INTERVALS=${GATKDIR}/jgy_hapA_intervals.list
+
+mkdir -p $DBDIR $OUTDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+# Make sure reference has a sequence dictionary (required by GenotypeGVCFs)
+DICT=${REF%.fasta}.dict
+if [ ! -f "$DICT" ]; then
+    gatk CreateSequenceDictionary -R $REF
+fi
+
+rm -rf ${DBDIR}/my_database
+
+gatk GenomicsDBImport \
+    --sample-name-map $SAMPLEMAP \
+    --genomicsdb-workspace-path ${DBDIR}/my_database \
+    -L $INTERVALS \
+    --reader-threads 4
+
+gatk GenotypeGVCFs \
+    -R $REF \
+    -V gendb://${DBDIR}/my_database \
+    -O ${OUTDIR}/TetraploidTea_3_samples_raw.vcf
+
+echo "Joint genotyping completed."
+echo "Output: ${OUTDIR}/TetraploidTea_3_samples_raw.vcf"
+
+
+```
