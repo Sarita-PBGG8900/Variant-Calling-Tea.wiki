@@ -518,6 +518,54 @@ gatk GenotypeGVCFs \
 
 echo "Joint genotyping completed."
 echo "Output: ${OUTDIR}/TetraploidTea_3_samples_raw.vcf"
+```
+## Merging Triploid tea 
+```
+#!/bin/bash
+#SBATCH --job-name=GenomicsDBImportTrip
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/4_tea_vcf_triploid/GenomicsDBImportTriploid.%j.out
+#SBATCH --error=/scratch/sp66927/4_tea_vcf_triploid/GenomicsDBImportTriploid.%j.err
 
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/4_tea_vcf_triploid/3_gatk
+REF=/scratch/sp66927/4_tea_vcf_triploid/2_JGY_Hap_A_B/GWHGGGN00000000.1.genome.fasta
+SAMPLEMAP=${GATKDIR}/sample_triploid.txt
+DBDIR=${GATKDIR}/8_genomicsdb
+OUTDIR=${GATKDIR}/9_joint_vcf
+INTERVALS=${GATKDIR}/jgy_hapA_intervals.list
+
+mkdir -p $DBDIR $OUTDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+# Make sure reference has a sequence dictionary (required by GenotypeGVCFs)
+DICT=${REF%.fasta}.dict
+if [ ! -f "$DICT" ]; then
+    gatk CreateSequenceDictionary -R $REF
+fi
+
+rm -rf ${DBDIR}/my_database
+
+gatk GenomicsDBImport \
+    --sample-name-map $SAMPLEMAP \
+    --genomicsdb-workspace-path ${DBDIR}/my_database \
+    -L $INTERVALS \
+    --reader-threads 4
+
+gatk GenotypeGVCFs \
+    -R $REF \
+    -V gendb://${DBDIR}/my_database \
+    -O ${OUTDIR}/TriploidTea_12_samples_raw.vcf
+
+echo "Joint genotyping completed."
+echo "Output: ${OUTDIR}/TriploidTea_12_samples_raw.vcf"
 
 ```
