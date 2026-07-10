@@ -387,12 +387,12 @@ for f in Final_*_BR_Variant_raw.g.vcf*; do
     echo "$f  -->  $newname"
 done
 ```
-## save in gz and tbi
+## Name change and mv the changed name to new 
 
 ```
 #!/bin/bash
 
-DIR=/scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf
+DIR=/scratch/sp66927/4_tea_vcf_triploid/3_gatk/7_final_gvcf
 cd "$DIR" || exit 1
 
 for f in Final_*_BR_Variant_raw.g.vcf*; do
