@@ -662,7 +662,7 @@ echo "Done. Output: $MERGED"
 set -euo pipefail
 
 MERGEDIR=/scratch/sp66927/5_Merge_VCF
-REF=${GATKDIR}/Lst.genome.fasta
+REF=/scratch/sp66927/3_tea_vcf_tetraploid/2_JGY_Hap_A_B/GWHGGGN00000000.1.genome.fasta
 JOINTDIR=${MERGEDIR}/6_Joint_vcf
 FINALDIR=${GATKDIR}/7_Final_Filtered_SNPs
 
