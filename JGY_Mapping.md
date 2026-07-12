@@ -567,5 +567,137 @@ gatk GenotypeGVCFs \
 
 echo "Joint genotyping completed."
 echo "Output: ${OUTDIR}/TriploidTea_12_samples_raw.vcf"
+```
+## Merging three ploidy with bcf toools
+
+```
+#!/bin/bash
+#SBATCH --job-name=bcf_merge
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/5_Merge_VCF/bcf_merge.%j.out
+#SBATCH --error=/scratch/sp66927/5_Merge_VCF/bcf_merge.%j.err
+
+set -euo pipefail
+
+# ============================================================
+# Merge three ALREADY-GENOTYPED cohort VCFs (different samples,
+# different ploidy) into one multi-sample VCF.
+#   diploid    (81 samples, GT like 0/1)
+#   triploid   (12 samples, GT like 0/0/1)
+#   tetraploid ( 3 samples, GT like 0/0/1/1)
+# ============================================================
+
+# ---- EDIT THESE ----
+OUTDIR=/scratch/sp66927/5_Merge_VCF
+THREADS=4
+
+DIP="/scratch/sp66927/tea_vcf/1_GATK/11_joint_vcf/DiploidTea_81_samples_raw.vcf"
+TRI="/scratch/sp66927/4_tea_vcf_triploid/3_gatk/9_joint_vcf/TriploidTea_12_samples_raw.vcf"
+TET="/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/9_joint_vcf/TetraploidTea_3_samples_raw.vcf"
+
+MERGED="${OUTDIR}/Tea_96_samples_merged.vcf.gz"
+
+# ------------------------------------------------------------
+# Step 1: bcftools merge requires bgzipped + tabix-indexed input.
+# If your files are already .vcf.gz with a .tbi, skip this loop.
+# ------------------------------------------------------------
+for VCF in "$DIP" "$TRI" "$TET"; do
+    if [[ "$VCF" == *.vcf ]]; then
+        echo ">>> compressing + indexing $(basename "$VCF")"
+        bgzip -f --threads "$THREADS" "$VCF"          # makes ${VCF}.gz
+        tabix -f -p vcf "${VCF}.gz"
+    fi
+done
+
+# point at the .gz versions regardless of what was passed in
+DIP="${DIP%.vcf}.vcf.gz"
+TRI="${TRI%.vcf}.vcf.gz"
+TET="${TET%.vcf}.vcf.gz"
+
+# ------------------------------------------------------------
+# Step 2: merge across samples (81 + 12 + 3 = 96 columns)
+# ------------------------------------------------------------
+echo ">>> merging cohorts"
+bcftools merge \
+    "$DIP" "$TRI" "$TET" \
+    --threads "$THREADS" \
+    -m all \
+    -O z \
+    -o "$MERGED"
+
+tabix -f -p vcf "$MERGED"
+
+# ------------------------------------------------------------
+# Step 3: sanity checks
+# ------------------------------------------------------------
+echo ">>> sample count in merged VCF:"
+bcftools query -l "$MERGED" | wc -l          # expect 96
+
+echo ">>> variant count:"
+bcftools index -n "$MERGED"
+
+echo "Done. Output: $MERGED"
+```
+### Final Filter and hard filter
+
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=96:00:00
+#SBATCH --output=/scratch/sp66927/5_Merge_VCF/Final_SNP_Filtering.%j.out
+#SBATCH --error=/scratch/sp66927/5_Merge_VCF/Final_SNP_Filtering.%j.err
+
+set -euo pipefail
+
+MERGEDIR=/scratch/sp66927/5_Merge_VCF
+REF=${GATKDIR}/Lst.genome.fasta
+JOINTDIR=${MERGEDIR}/6_Joint_vcf
+FINALDIR=${GATKDIR}/7_Final_Filtered_SNPs
+
+mkdir -p $JOINTDIR $FINALDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+ml BCFtools/1.21-GCC-13.3.0
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/Tea_96_samples_merged.vcf.gz" \
+    -select-type SNP \
+    -O "$FINALDIR/Tea_96_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/Tea_96_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/Tea_96_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    --exclude-filtered \
+    -V "$FINALDIR/Tea_96_samples_final_SNP_filtered.vcf.gz" \
+    -O "$FINALDIR/Tea_96_samples_final_SNP_PASS.vcf.gz"
+
+bcftools view \
+    -i 'F_MISSING<=0.3 && MAF>=0.05' \
+    "$FINALDIR/Tea_96_samples_final_SNP_PASS.vcf.gz" \
+    -Oz \
+    -o "$FINALDIR/Tea_96_samples_MAF05_Missing50_Filtered.vcf.gz"
+bcftools index "$FINALDIR/Tea_96_samples_MAF05_Missing50_Filtered.vcf.gz"
+
+echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
 
 ```
