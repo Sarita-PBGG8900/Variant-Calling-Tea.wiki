@@ -19,7 +19,7 @@ REF=/scratch/sp66927/tea_vcf/1_GATK/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fast
 JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/11_joint_vcf
 FINALDIR=${GATKDIR}/12_Final_Filtered_SNPs
 
-mkdir -p $FINALDIR
+mkdir -p "$FINALDIR"
 
 ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
 
@@ -39,11 +39,114 @@ gatk VariantFiltration \
     --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
 
 gatk SelectVariants \
-    --exclude-filtered \
+    -R "$REF" \
     -V "$FINALDIR/DiploidTea_81_samples_final_SNP_filtered.vcf.gz" \
+    --exclude-filtered \
     -O "$FINALDIR/DiploidTea_81_samples_final_SNP_PASS.vcf.gz"
+
+echo "===== DONE: $(date) ====="
 ```
+# Refilter for tetraploid
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering-tetra
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=96:00:00
+#SBATCH --output=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/Final_SNP_Filtering-4x.%j.out
+#SBATCH --error=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/Final_SNP_Filtering-4x.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk
+REF=/scratch/sp66927/3_tea_vcf_tetraploid/2_JGY_Hap_A_B/GWHGGGN00000000.1.genome.fasta
+JOINTDIR=/scratch/sp66927/3_tea_vcf_tetraploid/3_gatk/9_joint_vcf
+FINALDIR=${GATKDIR}/10_Final_Filtered_SNPs
+
+mkdir -p "$FINALDIR"
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/TetraploidTea_3_samples_raw.vcf" \
+    -select-type SNP \
+    -O "$FINALDIR/TetraploidTea_3_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/TetraploidTea_3_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/TetraploidTea_3_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$FINALDIR/TetraploidTea_3_samples_final_SNP_filtered.vcf.gz" \
+    --exclude-filtered \
+    -O "$FINALDIR/TetraploidTea_3_samples_final_SNP_PASS.vcf.gz"
+
+echo "===== DONE: $(date) ====="
+```
+
+## For triploid
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering-trip
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=96:00:00
+#SBATCH --output=/scratch/sp66927/4_tea_vcf_triploid/3_gatk/Final_SNP_Filtering-3x.%j.out
+#SBATCH --error=/scratch/sp66927/4_tea_vcf_triploid/3_gatk/Final_SNP_Filtering-3x.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/4_tea_vcf_triploid/3_gatk
+REF=/scratch/sp66927/4_tea_vcf_triploid/2_JGY_Hap_A_B/GWHGGGN00000000.1.genome.fasta
+JOINTDIR=${GATKDIR}/9_joint_vcf
+FINALDIR=${GATKDIR}/10_Final_Filtered_SNPs
+
+mkdir -p "$FINALDIR"
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/TriploidTea_12_samples_raw.vcf" \
+    -select-type SNP \
+    -O "$FINALDIR/TriploidTea_12_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/TriploidTea_12_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/TriploidTea_12_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$FINALDIR/TriploidTea_12_samples_final_SNP_filtered.vcf.gz" \
+    --exclude-filtered \
+    -O "$FINALDIR/TriploidTea_12_samples_final_SNP_PASS.vcf.gz"
+
+echo "===== DONE: $(date) ====="
+```
+
+
 ## Hard filter
+
 ```
 
 bcftools view \
