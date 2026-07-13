@@ -1,3 +1,138 @@
+## Merge using bcftools 
+```
+#!/bin/bash
+#SBATCH --job-name=bcf_merge
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32gb
+#SBATCH --time=24:00:00
+#SBATCH --output=/scratch/sp66927/5_Merge_VCF/bcf_merge.%j.out
+#SBATCH --error=/scratch/sp66927/5_Merge_VCF/bcf_merge.%j.err
+
+set -euo pipefail
+
+# ============================================================
+# Merge three ALREADY-GENOTYPED cohort VCFs (different samples,
+# different ploidy) into one 96-sample VCF.
+#   diploid    81 samples   GT: 0/1
+#   triploid   12 samples   GT: 0/0/1
+#   tetraploid  3 samples   GT: 0/0/1/1
+#
+# NOTE: original raw VCFs are NEVER modified. Compressed copies
+# are written into OUTDIR, so this script is safe to re-run.
+# ============================================================
+
+# ---- MODULES ----
+module load BCFtools/1.23.1-GCC-13.3.0
+module load HTSlib/1.23.1-GCC-13.3.0          # provides bgzip + tabix
+
+# ---- PATHS ----
+VCFDIR=/scratch/sp66927/7_Final_SNP_Pass/sorted           # the three raw per-ploidy VCFs live here
+OUTDIR=/scratch/sp66927/7_Final_SNP_Pass
+THREADS=${SLURM_CPUS_PER_TASK:-4}
+
+RAW_DIP="${VCFDIR}/DiploidTea_81_samples_final_SNP_PASS.sorted.vcf.gz"
+RAW_TRI="${VCFDIR}/TriploidTea_12_samples_final_SNP_PASS.sorted.vcf.gz"
+RAW_TET="${VCFDIR}/ TetraploidTea_3_samples_final_SNP_PASS.sorted.vcf.gz"
+
+MERGED="${OUTDIR}/Tea_96_samples_merged.vcf.gz"
+
+mkdir -p "$OUTDIR"
+
+# ------------------------------------------------------------
+# Step 1: bgzip + index a COPY in OUTDIR. Originals untouched.
+# Skips work if an up-to-date copy already exists (re-runnable).
+# ------------------------------------------------------------
+prep_vcf () {
+    local src=$1
+    local dst="${OUTDIR}/$(basename "${src%.vcf}").vcf.gz"
+
+    if [[ ! -s "$src" ]]; then
+        echo "ERROR: missing or empty input: $src" >&2
+        exit 1
+    fi
+
+    if [[ ! -s "$dst" || "$src" -nt "$dst" ]]; then
+        echo ">>> bgzipping $(basename "$src") -> $(basename "$dst")" >&2
+        bgzip -c --threads "$THREADS" "$src" > "$dst"
+    fi
+
+    if [[ ! -s "${dst}.tbi" || "$dst" -nt "${dst}.tbi" ]]; then
+        echo ">>> indexing $(basename "$dst")" >&2
+        tabix -f -p vcf "$dst"
+    fi
+
+    echo "$dst"
+}
+
+DIP=$(prep_vcf "$RAW_DIP")
+TRI=$(prep_vcf "$RAW_TRI")
+TET=$(prep_vcf "$RAW_TET")
+
+# ------------------------------------------------------------
+# Step 2: pre-flight checks (cheap; catch the real failure modes)
+# ------------------------------------------------------------
+echo ">>> sample counts per cohort:"
+for f in "$DIP" "$TRI" "$TET"; do
+    printf '    %-45s %s\n' "$(basename "$f")" "$(bcftools query -l "$f" | wc -l)"
+done
+echo "    (expect 81 / 12 / 3)"
+
+# duplicate sample names across cohorts => bcftools merge aborts
+DUPES=$(cat <(bcftools query -l "$DIP") \
+            <(bcftools query -l "$TRI") \
+            <(bcftools query -l "$TET") | sort | uniq -d)
+if [[ -n "$DUPES" ]]; then
+    echo "ERROR: sample name(s) appear in more than one cohort:" >&2
+    echo "$DUPES" >&2
+    exit 1
+fi
+echo ">>> sample names unique across cohorts. OK"
+
+# contig headers must agree (same reference, same order)
+if ! diff -q <(bcftools view -h "$DIP" | grep '^##contig') \
+             <(bcftools view -h "$TRI" | grep '^##contig') >/dev/null \
+   || ! diff -q <(bcftools view -h "$DIP" | grep '^##contig') \
+                <(bcftools view -h "$TET" | grep '^##contig') >/dev/null; then
+    echo "WARNING: ##contig headers differ between cohorts -- verify same reference." >&2
+fi
+# ------------------------------------------------------------
+# Step 3: merge across samples (81 + 12 + 3 = 96 columns)
+# Default -m both. Do NOT add -0/--missing-to-ref: it would
+# invent hom-ref calls at sites a cohort was never genotyped at.
+# ------------------------------------------------------------
+echo ">>> merging cohorts"
+bcftools merge \
+    "$DIP" "$TRI" "$TET" \
+    --threads "$THREADS" \
+    -O z \
+    -o "$MERGED"
+
+tabix -f -p vcf "$MERGED"
+
+# ------------------------------------------------------------
+# Step 4: verify
+# ------------------------------------------------------------
+echo ">>> merged sample count : $(bcftools query -l "$MERGED" | wc -l)   (expect 96)"
+echo ">>> merged variant count: $(bcftools index -n "$MERGED")"
+
+echo ">>> distinct GT shapes present (expect 2-, 3- and 4-allele forms):"
+# pipefail is disabled here on purpose: `head` closes the pipe early and
+# kills bcftools with SIGPIPE (exit 141), which would otherwise abort the
+# script AFTER the merge already succeeded.
+set +o pipefail
+bcftools query -f '[%GT\n]' "$MERGED" | head -5000 | sort -u | head -20
+set -o pipefail
+
+echo "Done. Output: $MERGED"
+
+```
+
+
+
 # Random....filter only for diploid 
 ```
 #!/bin/bash
