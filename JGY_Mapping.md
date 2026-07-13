@@ -16,13 +16,12 @@ set -euo pipefail
 
 GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
 REF=/scratch/sp66927/tea_vcf/1_GATK/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
-JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/12_JointDir
-FINALDIR=${GATKDIR}/13_Final_Filtered_SNPs
+JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/11_joint_vcf
+FINALDIR=${GATKDIR}/12_Final_Filtered_SNPs
 
 mkdir -p $FINALDIR
 
 ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
-ml BCFtools/1.21-GCC-13.3.0
 
 gatk SelectVariants \
     -R "$REF" \
