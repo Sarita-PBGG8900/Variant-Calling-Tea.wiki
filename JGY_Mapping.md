@@ -1,3 +1,63 @@
+# Random....filter only for diploid 
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering-diploid
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=96:00:00
+#SBATCH --output=/scratch/sp66927/tea_vcf/1_GATK/Final_SNP_Filtering-diploid.%j.out
+#SBATCH --error=/scratch/sp66927/tea_vcf/1_GATK/Final_SNP_Filtering-diploid.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
+REF=/scratch/sp66927/tea_vcf/1_GATK/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
+JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/12_JointDir
+FINALDIR=${GATKDIR}/13_Final_Filtered_SNPs
+
+mkdir -p $FINALDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+ml BCFtools/1.21-GCC-13.3.0
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/DiploidTea_81_samples_raw.vcf" \
+    -select-type SNP \
+    -O "$FINALDIR/DiploidTea_81_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/DiploidTea_81_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/DiploidTea_81_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    --exclude-filtered \
+    -V "$FINALDIR/DiploidTea_81_samples_final_SNP_filtered.vcf.gz" \
+    -O "$FINALDIR/DiploidTea_81_samples_final_SNP_PASS.vcf.gz"
+
+bcftools view \
+    -i 'F_MISSING<=0.3 && MAF>=0.05' \
+    "$FINALDIR/DiploidTea_81_samples_final_SNP_PASS.vcf.gz" \
+    -Oz \
+    -o "$FINALDIR/DiploidTea_81_samples_MAF05_Missing50_Filtered.vcf.gz"
+bcftools index "$FINALDIR/DiploidTea_81_samples_MAF05_Missing50_Filtered.vcf.gz"
+
+echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
+
+```
+
+
+
+
 # Read alignment with HA-resolved reference genome of JGY, a oolong hybrid tea 
 ```
 #!/bin/bash
