@@ -143,6 +143,56 @@ gatk SelectVariants \
 
 echo "===== DONE: $(date) ====="
 ```
+## Sorting 
+```
+#!/bin/bash
+#SBATCH --job-name=sort_vcfs
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32gb
+#SBATCH --time=12:00:00
+#SBATCH --output=/scratch/sp66927/7_Final_SNP_Pass/sort_vcfs.%j.out
+#SBATCH --error=/scratch/sp66927/7_Final_SNP_Pass/sort_vcfs.%j.err
+
+set -euo pipefail
+
+INDIR=/scratch/sp66927/7_Final_SNP_Pass
+OUTDIR=${INDIR}/sorted
+TMP=${INDIR}/tmp_sort
+
+mkdir -p "$OUTDIR" "$TMP"
+
+ml BCFtools/1.23.1-GCC-13.3.0
+
+for VCF in \
+    "${INDIR}/DiploidTea_81_samples_final_SNP_PASS.vcf.gz" \
+    "${INDIR}/TriploidTea_12_samples_final_SNP_PASS.vcf.gz" \
+    "${INDIR}/TetraploidTea_3_samples_final_SNP_PASS.vcf.gz"
+do
+    [[ -s "$VCF" ]] || { echo "ERROR: missing $VCF" >&2; exit 1; }
+
+    OUT="${OUTDIR}/$(basename "${VCF%.vcf.gz}").sorted.vcf.gz"
+
+    echo ">>> sorting $(basename "$VCF")"
+    bcftools sort \
+        -T "$TMP" \
+        -m 8G \
+        -O z \
+        -o "$OUT" \
+        "$VCF"
+
+    bcftools index -t -f "$OUT"
+    echo "    -> $(basename "$OUT")  ($(bcftools index -n "$OUT") variants)"
+done
+
+rmdir "$TMP" 2>/dev/null || true
+echo "===== DONE: $(date) ====="
+```
+
+
 
 
 ## Hard filter
