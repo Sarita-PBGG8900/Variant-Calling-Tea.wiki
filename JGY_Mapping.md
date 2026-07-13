@@ -43,6 +43,9 @@ gatk SelectVariants \
     --exclude-filtered \
     -V "$FINALDIR/DiploidTea_81_samples_final_SNP_filtered.vcf.gz" \
     -O "$FINALDIR/DiploidTea_81_samples_final_SNP_PASS.vcf.gz"
+```
+## Hard filter
+```
 
 bcftools view \
     -i 'F_MISSING<=0.3 && MAF>=0.05' \
