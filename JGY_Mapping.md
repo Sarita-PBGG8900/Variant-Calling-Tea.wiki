@@ -1,3 +1,47 @@
+## Extra 
+```
+ml  BCFtools/1.23.1-GCC-13.3.0
+bcftools query -l TetraploidTea_3_samples_final_SNP_PASS.sorted.noPL.vcf.gz 
+bcftools query -l TriploidTea_12_samples_final_SNP_PASS.sorted.noPL.vcf.gz
+
+bcftools query -f '[%DP\t]\n' Tea_96_MAF05_Miss30.vcf.gz \
+  | awk '{for(i=1;i<=NF;i++){if($i!="."){s[i]+=$i;n[i]++}}}
+         END{for(i=1;i<=NF;i++) printf "%d\t%.1f\n", i, (n[i]?s[i]/n[i]:0)}' \
+  | paste <(bcftools query -l Tea_96_MAF05_Miss30.vcf.gz) - | sort -k3,3g | head -20
+```
+## Output
+```
+B10_Vmed02	18	3.0
+D10_Vmed04	38	3.0
+E04_Ilam02	42	3.0
+A10_Vmed01	7	3.1
+B04_SochiN	12	3.1
+C06_India13	24	3.1
+C10_Vmed03	28	3.1
+D01_Tetraploid	87	3.1
+E12_Bulldog1	49	3.1
+G10_Vmed06	68	3.1
+A08_AssamTF	83	3.2
+B07_MSClone1	15	3.2
+B12_UGA68MP	20	3.2
+C01_LL03	85	3.2
+C08_Rog2	26	3.2
+E10_Vmed05	47	3.2
+E11_UGA19EF	48	3.2
+F06_DaveFave3	91	3.2
+F10_Vmed55	57	3.2
+F11_UGA19TF	58	3.2
+``` 
+```
+bcftools view -s A01_LL01,E01_TGMTC_BL,E03_BudyLee /scratch/sp66927/9_Merge_Final/Tea_96_MAF05_Miss10.vcf.gz \
+  | bcftools query -f '[%GT\t%DP\t%GQ\n]' | awk '$1!="./././." {s+=$2; g+=$3; n++} END {print "called sites — mean DP:", s/n, " mean GQ:", g/n}'
+```
+```
+ less count_snps_miss10.46955526.out
+sp66927@ss-sub1 9_Merge_Final$ F=/scratch/sp66927/9_Merge_Final/Tea_96_MAF05_Miss10.vcf.gz
+bcftools stats "$F" | grep -E '^SN|^TSTV'
+```
+
 ## Merge using bcftools 
 ```
 #!/bin/bash
