@@ -1,3 +1,53 @@
+#Joint vcf for all 96
+```
+#!/bin/bash
+#SBATCH --job-name=GenomicsDBImportAll
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=5-00:00:00
+#SBATCH --output=/scratch/sp66927/tea_vcf/1_GATK/GenomicsDBImportAll.%j.out
+#SBATCH --error=/scratch/sp66927/tea_vcf/1_GATK/GenomicsDBImportAll.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
+REF=${GATKDIR}/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
+SAMPLEMAP=${GATKDIR}/jgy_sample_map.txt
+DBDIR=${GATKDIR}/13_genomicsdb
+OUTDIR=${GATKDIR}/14_joint_vcf
+INTERVALS=${GATKDIR}/jgy_hapA_intervals.list
+
+mkdir -p $DBDIR $OUTDIR
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+# Make sure reference has a sequence dictionary (required by GenotypeGVCFs)
+DICT=${REF%.fasta}.dict
+if [ ! -f "$DICT" ]; then
+    gatk CreateSequenceDictionary -R $REF
+fi
+
+rm -rf ${DBDIR}/my_database
+
+gatk GenomicsDBImport \
+    --sample-name-map $SAMPLEMAP \
+    --genomicsdb-workspace-path ${DBDIR}/my_database \
+    -L $INTERVALS \
+    --reader-threads 4
+
+gatk GenotypeGVCFs \
+    -R $REF \
+    -V gendb://${DBDIR}/my_database \
+    -O ${OUTDIR}/Tea_96_samples_raw.vcf
+
+echo "Joint genotyping completed."
+echo "Output: ${OUTDIR}/Tea_96_samples_raw.vcf"
+```
+
 ## for 15 step 4 to step 11 
 ```
 #!/bin/bash
