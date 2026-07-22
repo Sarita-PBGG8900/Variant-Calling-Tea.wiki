@@ -1,3 +1,202 @@
+## for 15 step 4 to step 11 
+
+```
+#!/bin/bash
+#SBATCH --job-name=ploidy_tea_gvcf
+#SBATCH --output=ploidy_tea_gvcf_%j.log
+#SBATCH --error=ploidy_tea_gvcf_%j.err
+#SBATCH --time=6-00:00:00
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64G
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+
+set -euo pipefail
+
+# ------------------------------------------------------------
+# Paths
+# ------------------------------------------------------------
+GATK_DIR=/scratch/sp66927/tri_tetra/1_GATK
+REF_DIR=/scratch/sp66927/tri_tetra/3_reference
+REF=${REF_DIR}/GWHGGGN00000000.1.genome.fasta
+
+
+ml picard/3.3.0-Java-17
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+ml SAMtools/1.21-GCC-13.3.0
+
+# ------------------------------------------------------------
+# Sample definitions
+# ------------------------------------------------------------
+declare -A SAMPLES
+SAMPLES["KoreanTF1"]=GGCCA_384D_B03_KoreanTF1_sorted.bam
+SAMPLES["KoreanTF2"]=AACAGCACT_384D_C03_KoreanTF2_sorted.bam
+
+echo "============================================"
+echo "Pipeline started: $(date)"
+echo "============================================"
+
+for SAMPLE in "${!SAMPLES[@]}"; do
+
+    BAM=${BAM_DIR}/${SAMPLES[$SAMPLE]}
+    PREFIX=${OUTDIR}/Final_${SAMPLE}
+
+    echo ""
+    echo "--------------------------------------------"
+    echo "Processing sample: ${SAMPLE}"
+    echo "Input BAM: ${BAM}"
+    echo "--------------------------------------------"
+
+    # ----------------------------------------------------------
+    # Step 1: Add or Replace Read Groups
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 1: Adding read groups..."
+    java -Xmx32g -jar $EBROOTPICARD/picard.jar AddOrReplaceReadGroups \
+        I=${BAM} \
+        O=${PREFIX}_read_groups.bam \
+        RGID=${SAMPLE} \
+        RGSM=${SAMPLE} \
+        RGLB=${SAMPLE} \
+        RGPL=ILLUMINA \
+        RGPU=${SAMPLE}.1
+
+    samtools index ${PREFIX}_read_groups.bam
+    echo "[${SAMPLE}] Step 1 complete."
+
+    # ----------------------------------------------------------
+    # Step 2: Mark Duplicates
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 2: Marking duplicates..."
+    gatk MarkDuplicatesSpark \
+        -I ${PREFIX}_read_groups.bam \
+        -M ${PREFIX}_metrics_dup.txt \
+        -O ${PREFIX}_sorted_dup_reads.bam \
+        --spark-master local[${SLURM_CPUS_PER_TASK}]
+
+    samtools index ${PREFIX}_sorted_dup_reads.bam
+    echo "[${SAMPLE}] Step 2 complete."
+
+    # ----------------------------------------------------------
+    # Step 3: Alignment Summary Metrics
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 3: Collecting alignment summary metrics..."
+    java -Xmx32g -jar $EBROOTPICARD/picard.jar CollectAlignmentSummaryMetrics \
+        R=${REF} \
+        INPUT=${PREFIX}_sorted_dup_reads.bam \
+        OUTPUT=${PREFIX}_Alignment_metrics.txt
+    echo "[${SAMPLE}] Step 3 complete."
+
+    # ----------------------------------------------------------
+    # Step 4: Initial HaplotypeCaller (bootstrap VCF for BQSR)
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 4: Initial HaplotypeCaller..."
+    gatk HaplotypeCaller \
+        -R ${REF} \
+        -I ${PREFIX}_sorted_dup_reads.bam \
+        -O ${PREFIX}_Variant_raw.vcf \
+        --native-pair-hmm-threads ${SLURM_CPUS_PER_TASK}
+    echo "[${SAMPLE}] Step 4 complete."
+
+    # ----------------------------------------------------------
+    # Step 5: Select SNPs and INDELs
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 5: Selecting SNPs and INDELs..."
+    gatk SelectVariants \
+        -R ${REF} \
+        -V ${PREFIX}_Variant_raw.vcf \
+        --select-type-to-include SNP \
+        -O ${PREFIX}_SNP_raw.vcf
+
+    gatk SelectVariants \
+        -R ${REF} \
+        -V ${PREFIX}_Variant_raw.vcf \
+        --select-type-to-include INDEL \
+        -O ${PREFIX}_INDEL_raw.vcf
+    echo "[${SAMPLE}] Step 5 complete."
+
+    # ----------------------------------------------------------
+    # Step 6: Hard Filter SNPs and INDELs
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 6: Hard filtering variants..."
+    gatk VariantFiltration \
+        -R ${REF} \
+        -V ${PREFIX}_SNP_raw.vcf \
+        -O ${PREFIX}_SNP_filtered.vcf \
+        --filter-name "QD_filter" --filter "QD < 2.0" \
+        --filter-name "FS_filter" --filter "FS > 60.0" \
+        --filter-name "MQ_filter" --filter "MQ < 40.0" \
+        --filter-name "SOR_filter" --filter "SOR > 4.0"
+
+    gatk VariantFiltration \
+        -R ${REF} \
+        -V ${PREFIX}_INDEL_raw.vcf \
+        -O ${PREFIX}_INDEL_filtered.vcf \
+        --filter-name "QD_filter" --filter "QD < 2.0" \
+        --filter-name "FS_filter" --filter "FS > 200.0" \
+        --filter-name "SOR_filter" --filter "SOR > 10.0"
+    echo "[${SAMPLE}] Step 6 complete."
+
+    # ----------------------------------------------------------
+    # Step 7: Exclude Filtered Variants (clean sets for BQSR)
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 7: Excluding filtered variants..."
+    gatk SelectVariants \
+        -R ${REF} \
+        --exclude-filtered \
+        -V ${PREFIX}_SNP_filtered.vcf \
+        -O ${PREFIX}_BR_SNP_filtered.vcf
+
+    gatk SelectVariants \
+        -R ${REF} \
+        --exclude-filtered \
+        -V ${PREFIX}_INDEL_filtered.vcf \
+        -O ${PREFIX}_BR_INDEL_filtered.vcf
+    echo "[${SAMPLE}] Step 7 complete."
+
+    # ----------------------------------------------------------
+    # Step 8: Base Quality Score Recalibration (BQSR)
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 8: Base Quality Score Recalibration..."
+    gatk BaseRecalibrator \
+        -R ${REF} \
+        -I ${PREFIX}_sorted_dup_reads.bam \
+        --known-sites ${PREFIX}_BR_SNP_filtered.vcf \
+        --known-sites ${PREFIX}_BR_INDEL_filtered.vcf \
+        -O ${PREFIX}_Recalibration_data.table
+
+    gatk ApplyBQSR \
+        -R ${REF} \
+        -I ${PREFIX}_sorted_dup_reads.bam \
+        --bqsr-recal-file ${PREFIX}_Recalibration_data.table \
+        -O ${PREFIX}_BR_reads.bam
+
+    samtools index ${PREFIX}_BR_reads.bam
+    echo "[${SAMPLE}] Step 8 complete."
+
+    # ----------------------------------------------------------
+    # Step 9: Final GVCF Generation
+    # ----------------------------------------------------------
+    echo "[${SAMPLE}] Step 9: Generating final GVCF..."
+    gatk HaplotypeCaller \
+        -R ${REF} \
+        -I ${PREFIX}_BR_reads.bam \
+        -O ${PREFIX}_BR_Variant_raw.g.vcf.gz \
+        -ERC GVCF \
+        --native-pair-hmm-threads ${SLURM_CPUS_PER_TASK}
+    echo "[${SAMPLE}] Step 9 complete — GVCF generated."
+
+done
+
+echo ""
+echo "============================================"
+echo "Pipeline complete: $(date)"
+echo "============================================"
+
+```
+
+
 ## Extra 
 ```
 ml  BCFtools/1.23.1-GCC-13.3.0
