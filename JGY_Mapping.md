@@ -1,4 +1,5 @@
 #Joint vcf for all 96
+
 ```
 #!/bin/bash
 #SBATCH --job-name=GenomicsDBImportAll
@@ -46,6 +47,63 @@ gatk GenotypeGVCFs \
 
 echo "Joint genotyping completed."
 echo "Output: ${OUTDIR}/Tea_96_samples_raw.vcf"
+```
+## Final Filter of 96
+```
+#!/bin/bash
+#SBATCH --job-name=Final_SNP_Filtering_all
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=96:00:00
+#SBATCH --output=/scratch/sp66927/tea_vcf/1_GATK/Final_SNP_Filtering_all.%j.out
+#SBATCH --error=/scratch/sp66927/tea_vcf/1_GATK/Final_SNP_Filtering_all.%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
+REF=/scratch/sp66927/tea_vcf/1_GATK/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
+JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/13_joint_vcf
+FINALDIR=${GATKDIR}/14_Final_Filtered_SNPs
+
+mkdir -p "$FINALDIR"
+
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+ml BCFtools/1.23.1-GCC-13.3.0
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$JOINTDIR/Tea_96_samples_raw.vcf" \
+    -select-type SNP \
+    -O "$FINALDIR/Tea_96_samples_final_SNP.vcf.gz"
+
+gatk VariantFiltration \
+    -R "$REF" \
+    -V "$FINALDIR/Tea_96_samples_final_SNP.vcf.gz" \
+    -O "$FINALDIR/Tea_96_samples_final_SNP_filtered.vcf.gz" \
+    --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+    --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+    --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+    --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+gatk SelectVariants \
+    -R "$REF" \
+    -V "$FINALDIR/Tea_96_samples_final_SNP_filtered.vcf.gz" \
+    --exclude-filtered \
+    -O "$FINALDIR/Tea_96_samples_final_SNP_PASS.vcf.gz"
+
+bcftools view \
+    -i 'F_MISSING<=0.3 && MAF>=0.05' \
+    "$FINALDIR/Tea_96_samples_final_SNP_PASS.vcf.gz" \
+    -Oz \
+    -o "$FINALDIR/Tea_96_samples_MAF05_Missing50_Filtered.vcf.gz"
+bcftools index "$FINALDIR/Tea_96_samples_MAF05_Missing50_Filtered.vcf.gz"
+
+echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
+
 ```
 
 ## for 15 step 4 to step 11 
