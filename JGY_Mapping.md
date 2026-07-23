@@ -66,8 +66,8 @@ set -euo pipefail
 
 GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
 REF=/scratch/sp66927/tea_vcf/1_GATK/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
-JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/13_joint_vcf
-FINALDIR=${GATKDIR}/14_Final_Filtered_SNPs
+JOINTDIR=/scratch/sp66927/tea_vcf/1_GATK/14_joint_vcf
+FINALDIR=${GATKDIR}/15_Final_Filtered_SNPs
 
 mkdir -p "$FINALDIR"
 
@@ -99,8 +99,8 @@ bcftools view \
     -i 'F_MISSING<=0.3 && MAF>=0.05' \
     "$FINALDIR/Tea_96_samples_final_SNP_PASS.vcf.gz" \
     -Oz \
-    -o "$FINALDIR/Tea_96_samples_MAF05_Missing50_Filtered.vcf.gz"
-bcftools index "$FINALDIR/Tea_96_samples_MAF05_Missing50_Filtered.vcf.gz"
+    -o "$FINALDIR/Tea_96_samples_MAF05_Missing30_Filtered.vcf.gz"
+bcftools index "$FINALDIR/Tea_96_samples_MAF05_Missing30_Filtered.vcf.gz"
 
 echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
 
