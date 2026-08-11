@@ -211,3 +211,15 @@ echo "=== CV errors (lowest = best K) ==="
 grep -h "CV error" log*.out | sort -t'=' -k2 -n
 grep -h "CV error" log*.out > cv_errors.txt
 ```
+```
+CV error (K=1): 0.70322
+CV error (K=10): 0.90905
+CV error (K=2): 0.70202
+** CV error (K=3): 0.69049 **
+CV error (K=4): 0.70860
+CV error (K=5): 0.73264
+CV error (K=6): 0.77787
+CV error (K=7): 0.78537
+CV error (K=8): 0.83189
+CV error (K=9): 0.87764
+```
