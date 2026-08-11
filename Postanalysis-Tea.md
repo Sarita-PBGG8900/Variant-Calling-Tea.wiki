@@ -1,0 +1,112 @@
+```
+bcftools index -s Tea_96_samples_MAC3_miss20_MAF05.vcf.gz \
+  | awk '{len+=$2; snp+=$3; printf "%s\t%.1f Mb\t%d SNPs\t%.1f SNP/Mb\n", $1, $2/1e6, $3, $3/($2/1e6)}
+         END{printf "\nTOTAL\t%.2f Gb\t%d SNPs\t%.1f SNP/Mb\n", len/1e9, snp, snp/(len/1e6)}'
+```
+```
+GWHGGGN00000001.1	249.3 Mb	7820 SNPs	31.4 SNP/Mb
+GWHGGGN00000002.1	215.2 Mb	6553 SNPs	30.4 SNP/Mb
+GWHGGGN00000003.1	215.5 Mb	5750 SNPs	26.7 SNP/Mb
+GWHGGGN00000004.1	224.2 Mb	6943 SNPs	31.0 SNP/Mb
+GWHGGGN00000005.1	197.6 Mb	6257 SNPs	31.7 SNP/Mb
+GWHGGGN00000006.1	204.8 Mb	5905 SNPs	28.8 SNP/Mb
+GWHGGGN00000007.1	272.8 Mb	5600 SNPs	20.5 SNP/Mb
+GWHGGGN00000008.1	197.4 Mb	5871 SNPs	29.7 SNP/Mb
+GWHGGGN00000009.1	188.9 Mb	4808 SNPs	25.4 SNP/Mb
+GWHGGGN00000010.1	172.9 Mb	4903 SNPs	28.4 SNP/Mb
+GWHGGGN00000011.1	143.9 Mb	3925 SNPs	27.3 SNP/Mb
+GWHGGGN00000012.1	160.4 Mb	5036 SNPs	31.4 SNP/Mb
+GWHGGGN00000013.1	156.8 Mb	3808 SNPs	24.3 SNP/Mb
+GWHGGGN00000014.1	171.1 Mb	4094 SNPs	23.9 SNP/Mb
+GWHGGGN00000015.1	137.0 Mb	4207 SNPs	30.7 SNP/Mb
+
+TOTAL	2.91 Gb	81480 SNPs	28.0 SNP/Mb
+```
+```
+bcftools index -s /scratch/sp66927/10_post_analysis/1_all_vcfs/Tea_96_samples_MAC3_miss20_MAF05.vcf.gz
+```
+```
+GWHGGGN00000001.1	249322082	7820
+GWHGGGN00000002.1	215243028	6553
+GWHGGGN00000003.1	215491043	5750
+GWHGGGN00000004.1	224248746	6943
+GWHGGGN00000005.1	197622088	6257
+GWHGGGN00000006.1	204790769	5905
+GWHGGGN00000007.1	272767622	5600
+GWHGGGN00000008.1	197394880	5871
+GWHGGGN00000009.1	188927521	4808
+GWHGGGN00000010.1	172866976	4903
+GWHGGGN00000011.1	143929369	3925
+GWHGGGN00000012.1	160404184	5036
+GWHGGGN00000013.1	156771692	3808
+GWHGGGN00000014.1	171097944	4094
+GWHGGGN00000015.1	137026877	4207
+```
+# Removing multiallelic sites 
+```
+cd /scratch/sp66927/10_post_analysis/1_all_vcfs
+
+bcftools view -m2 -M2 -v snps \
+  Tea_96_samples_MAC3_miss20_MAF05.vcf.gz \
+  -O z -o Tea_96_biallelic.vcf.gz
+
+bcftools index -t Tea_96_biallelic.vcf.gz
+bcftools view -H Tea_96_biallelic.vcf.gz | wc -l
+```
+```
+bcftools index -s Tea_96_biallelic.vcf.gz \
+  | awk '{len+=$2; snp+=$3} END{printf "%d SNPs across %s chromosomes, %.1f SNP/Mb\n", snp, NR, snp/(len/1e6)}'
+```
+```
+ ml PLINK/2.0.0-a.6.20-gfbf-2024a
+```
+```
+#!/bin/bash
+#SBATCH --job-name=ld_prune
+#SBATCH --partition=batch
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16G
+#SBATCH --time=4:00:00
+#SBATCH --output=/scratch/sp66927/10_post_analysis/3_ld_pca/%x.%j.out
+#SBATCH --error=/scratch/sp66927/10_post_analysis/3_ld_pca/%x.%j.err
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --mail-type=END,FAIL
+
+
+cd /scratch/sp66927/10_post_analysis/3_ld_pca
+
+ml PLINK/2.0.0-a.6.20-gfbf-2024a
+
+# 1. LD prune
+plink2 --vcf Tea_96_biallelic.vcf.gz \
+       --allow-extra-chr \
+       --double-id \
+       --set-missing-var-ids @:# \
+       --indep-pairwise 50 10 0.2 \
+       --out tea_prune
+
+wc -l tea_prune.prune.in
+
+# 2. PCA on the pruned set
+plink2 --vcf Tea_96_biallelic.vcf.gz \
+       --allow-extra-chr \
+       --double-id \
+       --set-missing-var-ids @:# \
+       --extract tea_prune.prune.in \
+       --pca 10 \
+       --out tea_pca
+
+awk 'NR>0{s+=$1; v[NR]=$1} END{for(i=1;i<=NR;i++) printf "PC%d\t%.2f%%\n", i, 100*v[i]/s}' tea_pca.eigenval
+```
+```
+pca <- read.table("tea_pca.eigenvec", header = TRUE, comment.char = "")
+eig <- scan("tea_pca.eigenval")
+pct <- round(100 * eig / sum(eig), 1)
+
+plot(pca$PC1, pca$PC2,
+     xlab = paste0("PC1 (", pct[1], "%)"),
+     ylab = paste0("PC2 (", pct[2], "%)"),
+     pch = 19)
+text(pca$PC1, pca$PC2, labels = pca$IID, cex = 0.5, pos = 3)
+```
