@@ -223,3 +223,22 @@ CV error (K=7): 0.78537
 CV error (K=8): 0.83189
 CV error (K=9): 0.87764
 ```
+## Rstudio
+```
+setwd("/Users/ugawoody/Desktop/pca")   # scp the .Q and .fam files down first
+
+q3  <- read.table("tea_admix.3.Q")
+fam <- read.table("tea_admix.fam")
+rownames(q3) <- fam$V2
+
+ord <- order(q3$V1, q3$V2, q3$V3)   # sort by ancestry for a cleaner barplot
+
+pdf("admixture_K3.pdf", width=14, height=6)
+par(mar=c(9,4,2,1))
+barplot(t(as.matrix(q3[ord,])), col=c("#4E79A7","#F28E2B","#59A14F"),
+        border=NA, space=0, las=2, cex.names=0.5,
+        ylab="Ancestry proportion", names.arg=rownames(q3)[ord])
+dev.off()
+```
+## Output
+<img width="1205" height="476" alt="Screenshot 2026-08-11 at 12 32 31 PM" src="https://github.com/user-attachments/assets/700c674b-d4f1-436e-8805-e4fccc5bf870" />
