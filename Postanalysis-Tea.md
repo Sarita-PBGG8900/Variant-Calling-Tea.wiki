@@ -154,3 +154,60 @@ PC10    5.12%
 # Plot 2 (PCA without LD prune)
 <img width="1187" height="892" alt="Screenshot 2026-08-11 at 10 37 30 AM" src="https://github.com/user-attachments/assets/7f5621d2-4795-41e6-b1a6-a0417f424bec" />
 
+## ADMIXTURE 
+Are these 96 accessions genetically divided into distinct ancestry groups, and does each accession contain ancestry from more than one group.ADMIXTURE reports a cross-validation (CV) error for each K. Generally, the lowest CV error indicates the K that best explains the genetic structure without unnecessarily increasing model complexity.
+```
+module spider ADMIXTURE
+ ml ADMIXTURE/1.3.0
+PLINK/2.0.0-a.6.20-gfbf-2024a
+```
+```
+#!/bin/bash
+#SBATCH --job-name=admixture
+#SBATCH --partition=batch
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=8:00:00
+#SBATCH --output=/scratch/sp66927/10_post_analysis/4_admixture/%x.%j.out
+#SBATCH --error=/scratch/sp66927/10_post_analysis/4_admixture/%x.%j.err
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --mail-type=END,FAIL
+
+set -euo pipefail
+
+ml PLINK/2.0.0-a.6.20-gfbf-2024a
+ml ADMIXTURE/1.3.0          # verify with: ml spider ADMIXTURE
+
+INDIR=/scratch/sp66927/10_post_analysis/3_ld_pca
+OUTDIR=/scratch/sp66927/10_post_analysis/4_admixture
+
+mkdir -p "$OUTDIR"
+cd "$OUTDIR"
+
+# 1. convert pruned SNP set to plink binary
+plink2 --vcf "$INDIR"/Tea_96_biallelic.vcf.gz \
+       --threads 8 \
+       --allow-extra-chr \
+       --double-id \
+       --set-missing-var-ids @:# \
+       --extract "$INDIR"/tea_prune.prune.in \
+       --make-bed \
+       --out tea_admix
+
+# 2. keep an unmodified copy, then renumber chromosomes for ADMIXTURE
+cp tea_admix.bim tea_admix.bim.original
+awk '{$1=NR; print}' OFS='\t' tea_admix.bim.original > tea_admix.bim
+
+# 3. run ADMIXTURE across K
+for K in 1 2 3 4 5 6 7 8 9 10; do
+  echo "=== running K=$K ==="
+  admixture --cv -j8 tea_admix.bed $K | tee log${K}.out
+done
+
+# 4. collect cross-validation errors
+echo ""
+echo "=== CV errors (lowest = best K) ==="
+grep -h "CV error" log*.out | sort -t'=' -k2 -n
+grep -h "CV error" log*.out > cv_errors.txt
+```
