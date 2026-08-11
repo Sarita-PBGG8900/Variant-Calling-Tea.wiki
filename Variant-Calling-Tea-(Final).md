@@ -1,6 +1,4 @@
 
-
-
 ## Step 1 to 3 ( Add read groups to mark duplicates and alignment matrices) for 79 samples `/scratch/sp66927/tea_vcf` `step1to3.sh`
 ```
 #!/bin/bash
@@ -89,8 +87,146 @@ done
 echo "===================================="
 echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
 echo "===================================="
-
 ```
+# Step 4 to 10 
+```
+#!/bin/bash
+#SBATCH --job-name=step4to10
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=6-00:00:00
+#SBATCH --output=/scratch/sp66927/tea_vcf/1_GATK/step4to10_%j.out
+#SBATCH --error=/scratch/sp66927/tea_vcf/1_GATK/step4to10_%j.err
+
+set -euo pipefail
+
+GATKDIR=/scratch/sp66927/tea_vcf/1_GATK
+BAMDIR=${GATKDIR}/1_diploid_bam_jgy
+REF=${GATKDIR}/2_jgy_hapA_ref/GWHGGGN00000000.1.genome.fasta
+
+DUPDIR=${GATKDIR}/4_mark_duplicates
+VCFDIR=${GATKDIR}/6_initial_vcf
+FILTERDIR=${GATKDIR}/7_filtered_snps
+BQSRDIR=${GATKDIR}/8_bqsr
+FINALDIR=${GATKDIR}/9_final_gvcf
+
+mkdir -p $VCFDIR $FILTERDIR $BQSRDIR $FINALDIR
+
+# Load modules
+ml picard/3.3.0-Java-17
+ml SAMtools/1.21-GCC-13.3.0
+ml GATK/4.6.0.0-GCCcore-13.2.0-Java-17
+
+# PREPARE REFERENCE (ONLY ONCE)
+if [ ! -f "${REF}.fai" ]; then
+    samtools faidx $REF
+fi
+DICT=${REF%.fasta}.dict
+if [ ! -f "$DICT" ]; then
+    gatk CreateSequenceDictionary -R $REF
+fi
+
+# LOOP THROUGH ALL 79 BAM FILES
+for BAM in ${DUPDIR}/Final_*_sorted_dup_reads.bam; do
+
+    BASENAME=$(basename "$BAM")
+    SAMPLE=${BASENAME#Final_}
+    SAMPLE=${SAMPLE%_sorted_dup_reads.bam}
+
+    echo "===================================="
+    echo "Processing sample: $SAMPLE"
+    echo "Start Time: $(date)"
+    echo "===================================="
+
+    # 4. INITIAL VARIANT CALLING
+    gatk --java-options "-Xmx56g" HaplotypeCaller \
+        -R $REF \
+        -I ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        -O ${VCFDIR}/Final_${SAMPLE}_Variant_raw.vcf
+
+# 5. EXTRACT SNPs and Indels
+    gatk --java-options "-Xmx56g" SelectVariants \
+        -R $REF \
+        -V ${VCFDIR}/Final_${SAMPLE}_Variant_raw.vcf \
+        -select-type SNP \
+        -O ${FILTERDIR}/Final_${SAMPLE}_SNP_raw.vcf
+
+    gatk --java-options "-Xmx56g" SelectVariants \
+        -R $REF \
+        -V ${VCFDIR}/Final_${SAMPLE}_Variant_raw.vcf \
+        -select-type INDEL \
+        -O ${FILTERDIR}/Final_${SAMPLE}_INDEL_raw.vcf
+
+    # 6. FILTER SNPs and Indels
+    gatk --java-options "-Xmx56g" VariantFiltration \
+        -R $REF \
+        -V ${FILTERDIR}/Final_${SAMPLE}_SNP_raw.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_SNP_filtered.vcf \
+        --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+        --filter-name "FS_filter"  --filter-expression "FS > 60.0" \
+        --filter-name "MQ_filter"  --filter-expression "MQ < 40.0" \
+        --filter-name "SOR_filter" --filter-expression "SOR > 4.0"
+
+    gatk --java-options "-Xmx56g" VariantFiltration \
+        -R $REF \
+        -V ${FILTERDIR}/Final_${SAMPLE}_INDEL_raw.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_INDEL_filtered.vcf \
+        --filter-name "QD_filter"  --filter-expression "QD < 2.0" \
+        --filter-name "FS_filter"  --filter-expression "FS > 200.0" \
+        --filter-name "SOR_filter" --filter-expression "SOR > 10.0"
+
+    # 7. KEEP PASS SNPs and Indels ONLY
+    gatk --java-options "-Xmx56g" SelectVariants \
+        -R $REF \
+        --exclude-filtered \
+        -V ${FILTERDIR}/Final_${SAMPLE}_SNP_filtered.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_BR_SNP_filtered.vcf
+
+    gatk --java-options "-Xmx56g" SelectVariants \
+        -R $REF \
+        --exclude-filtered \
+        -V ${FILTERDIR}/Final_${SAMPLE}_INDEL_filtered.vcf \
+        -O ${FILTERDIR}/Final_${SAMPLE}_BR_INDEL_filtered.vcf
+
+    # 8. BASE RECALIBRATION TABLE
+    gatk --java-options "-Xmx56g" BaseRecalibrator \
+        -R $REF \
+        -I ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        --known-sites ${FILTERDIR}/Final_${SAMPLE}_BR_SNP_filtered.vcf \
+        --known-sites ${FILTERDIR}/Final_${SAMPLE}_BR_INDEL_filtered.vcf \
+        -O ${BQSRDIR}/Final_${SAMPLE}_Recalibration_data.table
+
+    # 9. APPLY BQSR
+    gatk --java-options "-Xmx56g" ApplyBQSR \
+        -R $REF \
+        -I ${DUPDIR}/Final_${SAMPLE}_sorted_dup_reads.bam \
+        --bqsr-recal-file ${BQSRDIR}/Final_${SAMPLE}_Recalibration_data.table \
+        -O ${BQSRDIR}/Final_${SAMPLE}_BR_reads.bam
+
+    samtools index ${BQSRDIR}/Final_${SAMPLE}_BR_reads.bam
+
+    # 10. FINAL GVCF VARIANT CALLING
+    gatk --java-options "-Xmx56g" HaplotypeCaller \
+        -R $REF \
+        -I ${BQSRDIR}/Final_${SAMPLE}_BR_reads.bam \
+        -O ${FINALDIR}/Final_${SAMPLE}_BR_Variant_raw.g.vcf \
+        -ERC GVCF
+
+    echo "Completed sample: $SAMPLE"
+    echo "End Time: $(date)"
+    echo ""
+
+done
+
+echo "===================================="
+echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
+echo "===================================="
+```
+
 ## Joint Genotyping of all 96 samples `/scratch/sp66927/tea_vcf/1_GATK` `96_joint_vcf.sh`
 ```
 #!/bin/bash
@@ -319,6 +455,7 @@ bcftools index "$FINALDIR/Tea_96_samples_MAF05_Missing30_Filtered.vcf.gz"
 
 echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
 ```
+
 ## Hard filter `/scratch/sp66927/10_post_analysis/2_hard_filter` and `hardfilter_1.sh` 
 ```
 #!/bin/bash
