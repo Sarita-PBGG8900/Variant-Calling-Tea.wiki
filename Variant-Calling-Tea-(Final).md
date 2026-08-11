@@ -1,4 +1,99 @@
+## Reference genome in `/scratch/sp66927/raw_data/5_Mapping/5_JGY_Hap_A_B` and the nano `jgy_hapA_index.sh`
+```
+#!/bin/bash
+#SBATCH --job-name=bwa_index         # Job name
+#SBATCH --partition=batch             # Partition (queue) name
+#SBATCH --ntasks=1                    # Run on a single CPU
+#SBATCH --mem=64gb                     # Job memory request
+#SBATCH --time=02:00:00               # Time limit hrs:min:sec
+#SBATCH --output=bwa_index.%j.out    # Standard output log
+#SBATCH --error=bwa_index.%j.err     # Standard error log
+#SBATCH --mail-type=END,FAIL          # Mail events (NONE, BEGIN, END, FAIL, AL>
+#SBATCH --mail-user=sp66927@uga.edu  # Where to send mail (change username@uga.>
 
+ml BWA/0.7.18-GCCcore-13.3.0
+bwa index GWHGGGN00000000.1.genome.fasta.gz
+```
+```
+/scratch/sp66927/raw_data/5_Mapping/6_align_jgy/1_diploid_jgy
+/scratch/sp66927/raw_data/5_Mapping/6_align_jgy/2_tetraploid_jgy
+/scratch/sp66927/raw_data/5_Mapping/6_align_jgy/3_mapping_stats
+```
+## `jgy_read_align.sh` in directory `/scratch/sp66927/raw_data`
+```
+#!/bin/bash
+#SBATCH --job-name=BWA_Mapping_JGY
+#SBATCH --partition=batch
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=64gb
+#SBATCH --time=72:00:00
+#SBATCH --output=BWA_Mapping_JGY.%j.out
+#SBATCH --error=BWA_Mapping_JGY.%j.err
+set -euo pipefail
+
+ml BWA/0.7.18-GCCcore-13.3.0
+ml SAMtools/1.21-GCC-13.3.0
+
+# Paths
+TRIMMED_DIR=/scratch/sp66927/raw_data/9_Fastq_Fastp_Trimmed_Part2/fastq
+REF=/scratch/sp66927/raw_data/5_Mapping/5_JGY_Hap_A_B/GWHGGGN00000000.1.genome.fasta
+OUTPUT_DIR=/scratch/sp66927/raw_data/5_Mapping/6_align_jgy
+THREADS=${SLURM_CPUS_PER_TASK:-4}
+
+mkdir -p "$OUTPUT_DIR"
+
+# Index reference if not already indexed
+if [ ! -f "${REF}.bwt" ]; then
+    echo "Indexing reference genome: $(date)"
+    bwa index "$REF"
+fi
+
+echo "Starting BWA Mapping: $(date)"
+
+for R1 in "$TRIMMED_DIR"/*_file1.trimmed.fastq; do
+    [ -e "$R1" ] || { echo "No R1 files found."; exit 1; }
+
+    R2="${R1/_file1.trimmed.fastq/_file2.trimmed.fastq}"
+    SAMPLE=$(basename "$R1" _file1.trimmed.fastq)
+
+    if [ ! -f "$R2" ]; then
+        echo "WARNING: R2 not found for $SAMPLE, skipping..."
+        continue
+    fi
+
+    echo "Processing: $SAMPLE at $(date)"
+
+    bwa mem \
+        -t "$THREADS" \
+        -R "@RG\tID:${SAMPLE}\tSM:${SAMPLE}\tPL:ILLUMINA\tLB:${SAMPLE}\tPU:${SAMPLE}.unit1" \
+        "$REF" "$R1" "$R2" \
+        | samtools view -b - \
+        | samtools sort -@ "$THREADS" \
+            -o "$OUTPUT_DIR/${SAMPLE}_sorted.bam" -
+
+    samtools index "$OUTPUT_DIR/${SAMPLE}_sorted.bam"
+
+    samtools flagstat "$OUTPUT_DIR/${SAMPLE}_sorted.bam" \
+        > "$OUTPUT_DIR/${SAMPLE}_sorted.stats"
+
+    echo "Done: $SAMPLE at $(date)"
+done
+
+echo "All samples mapped: $(date)"
+
+# Summary
+echo "================================"
+echo "MAPPING SUMMARY"
+echo "================================"
+for STATS in "$OUTPUT_DIR"/*.stats; do
+    SAMPLE=$(basename "$STATS" _sorted.stats)
+    RATE=$(grep "mapped (" "$STATS" | head -n 1 | awk '{print $5}' | tr -d '(')
+    echo "$SAMPLE: $RATE mapped"
+done
+```
 ## Step 1 to 3 ( Add read groups to mark duplicates and alignment matrices) for 79 samples `/scratch/sp66927/tea_vcf` `step1to3.sh`
 ```
 #!/bin/bash
