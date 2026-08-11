@@ -140,6 +140,125 @@ gatk GenotypeGVCFs \
 echo "Joint genotyping completed."
 echo "Output: ${OUTDIR}/Tea_96_samples_raw.vcf"
 ```
+## `jgy_hapA_intervals.list` in `/scratch/sp66927/tea_vcf/1_GATK`
+```
+GWHGGGN00000001.1
+GWHGGGN00000002.1
+GWHGGGN00000003.1
+GWHGGGN00000004.1
+GWHGGGN00000005.1
+GWHGGGN00000006.1
+GWHGGGN00000007.1
+GWHGGGN00000008.1
+GWHGGGN00000009.1
+GWHGGGN00000010.1
+GWHGGGN00000011.1
+GWHGGGN00000012.1
+GWHGGGN00000013.1
+GWHGGGN00000014.1
+GWHGGGN00000015.1
+
+```
+## `sample_map.fixed.txt` in `/scratch/sp66927/tea_vcf/1_GATK`
+```
+A02_JasonOlong  /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A02_JasonOlong_BR_Variant_raw.g.vcf.gz
+A04_SochiSA     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A04_SochiSA_BR_Variant_raw.g.vcf.gz
+A05_BC01TF      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A05_BC01TF_BR_Variant_raw.g.vcf.gz
+A06_India11     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A06_India11_BR_Variant_raw.g.vcf.gz
+A07_MSUBeau     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A07_MSUBeau_BR_Variant_raw.g.vcf.gz
+A09_VMM /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A09_VMM_BR_Variant_raw.g.vcf.gz
+A10_Vmed01      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A10_Vmed01_BR_Variant_raw.g.vcf.gz
+A11_Vmed08      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A11_Vmed08_BR_Variant_raw.g.vcf.gz
+A12_UGA52MP     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A12_UGA52MP_BR_Variant_raw.g.vcf.gz
+B02_TGMTCSL     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B02_TGMTCSL_BR_Variant_raw.g.vcf.gz
+B03_Korean01    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B03_KoreanTF1_BR_Variant_raw.g.vcf.gz
+B04_SochiN      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B04_SochiN_BR_Variant_raw.g.vcf.gz
+B05_BC02Purple  /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B05_BC02Purple_BR_Variant_raw.g.vcf.gz
+B06_India1202   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B06_India1202_BR_Variant_raw.g.vcf.gz
+B07_MSClone1    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B07_MSClone1_BR_Variant_raw.g.vcf.gz
+B08_Rog1        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B08_Rog1_BR_Variant_raw.g.vcf.gz
+B09_VM02        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B09_VM02_BR_Variant_raw.g.vcf.gz
+B10_Vmed02      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B10_Vmed02_BR_Variant_raw.g.vcf.gz
+B11_SLR02       /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B11_SLR02_BR_Variant_raw.g.vcf.gz
+B12_UGA68MP     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B12_UGA68MP_BR_Variant_raw.g.vcf.gz
+C02_Rosea       /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C02_Rosea_BR_Variant_raw.g.vcf.gz
+C03_Korean02    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C03_KoreanTF2_BR_Variant_raw.g.vcf.gz
+C05_LowlandNepal        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C05_LowlandNepal_BR_Variant_raw.g.vcf.gz
+C06_India13     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C06_India13_BR_Variant_raw.g.vcf.gz
+C07_MSClone2    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C07_MSClone2_BR_Variant_raw.g.vcf.gz
+C08_Rog2        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C08_Rog2_BR_Variant_raw.g.vcf.gz
+C09_VM03        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C09_VM03_BR_Variant_raw.g.vcf.gz
+C10_Vmed03      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C10_Vmed03_BR_Variant_raw.g.vcf.gz
+C11_FRS02       /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C11_FRS02_BR_Variant_raw.g.vcf.gz
+C12_UGA90EF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C12_UGA90EF_BR_Variant_raw.g.vcf.gz
+D02_Rosea02     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D02_Rosea02_BR_Variant_raw.g.vcf.gz
+D03_ChiaTsao    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D03_ChiaTsao_BR_Variant_raw.g.vcf.gz
+D04_Ilam05      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D04_Ilam05_BR_Variant_raw.g.vcf.gz
+D05_India04     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D05_India04_BR_Variant_raw.g.vcf.gz
+D07_FRS01       /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D07_FRS01_BR_Variant_raw.g.vcf.gz
+D08_Rog3        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D08_Rog3_BR_Variant_raw.g.vcf.gz
+D09_VM04        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D09_VM04_BR_Variant_raw.g.vcf.gz
+D10_Vmed04      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D10_Vmed04_BR_Variant_raw.g.vcf.gz
+D11_FRS04       /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D11_FRS04_BR_Variant_raw.g.vcf.gz
+D12_UGA90TF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D12_UGA90TF_BR_Variant_raw.g.vcf.gz
+E02_RoseaER     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E02_RoseaER_BR_Variant_raw.g.vcf.gz
+E04_Ilam02      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E04_Ilam02_BR_Variant_raw.g.vcf.gz
+E05_India05     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E05_India05_BR_Variant_raw.g.vcf.gz
+E07_YunnanER    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E07_YunnanER_BR_Variant_raw.g.vcf.gz
+E08_Rog5        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E08_Rog5_BR_Variant_raw.g.vcf.gz
+E09_VM05        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E09_VM05_BR_Variant_raw.g.vcf.gz
+E10_Vmed05      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E10_Vmed05_BR_Variant_raw.g.vcf.gz
+E11_UGA19EF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E11_UGA19EF_BR_Variant_raw.g.vcf.gz
+E12_Bulldog1    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E12_Bulldog1_BR_Variant_raw.g.vcf.gz
+F02_Yutaka      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F02_Yutaka_BR_Variant_raw.g.vcf.gz
+F03_CarolinaE   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F03_CarolinaE_BR_Variant_raw.g.vcf.gz
+F04_Ilam22      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F04_Ilam22_BR_Variant_raw.g.vcf.gz
+F05_India06     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F05_India06_BR_Variant_raw.g.vcf.gz
+F07_YunnanSJ    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F07_YunnanSJ_BR_Variant_raw.g.vcf.gz
+F08_Rog6        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F08_Rog6_BR_Variant_raw.g.vcf.gz
+F09_VM06        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F09_VM06_BR_Variant_raw.g.vcf.gz
+F10_Vmed55      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F10_Vmed55_BR_Variant_raw.g.vcf.gz
+F11_UGA19TF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F11_UGA19TF_BR_Variant_raw.g.vcf.gz
+F12_UGA02EF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F12_UGA02EF_BR_Variant_raw.g.vcf.gz
+G01_Hawaii      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G01_Hawaii_BR_Variant_raw.g.vcf.gz
+G02_Yabukita    /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G02_Yabukita_BR_Variant_raw.g.vcf.gz
+G03_FairhopeS   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G03_FairhopeS_BR_Variant_raw.g.vcf.gz
+G04_Ilam03      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G04_Ilam03_BR_Variant_raw.g.vcf.gz
+G05_India08     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G05_India08_BR_Variant_raw.g.vcf.gz
+G06_MSUS        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G06_MSUS_BR_Variant_raw.g.vcf.gz
+G08_UGAbgYL     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G08_UGAbgYL_BR_Variant_raw.g.vcf.gz
+G09_VM07        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G09_VM07_BR_Variant_raw.g.vcf.gz
+G10_Vmed06      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G10_Vmed06_BR_Variant_raw.g.vcf.gz
+G11_UGA46MP     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G11_UGA46MP_BR_Variant_raw.g.vcf.gz
+G12_UGA04EF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G12_UGA04EF_BR_Variant_raw.g.vcf.gz
+H01_SmallLeaf   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H01_SmallLeaf_BR_Variant_raw.g.vcf.gz
+H02_Gangwondo   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H02_Gangwondo_BR_Variant_raw.g.vcf.gz
+H03_SuperSochi  /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H03_SuperSochi_BR_Variant_raw.g.vcf.gz
+H04_Ilam06      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H04_Ilam06_BR_Variant_raw.g.vcf.gz
+H05_India09     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H05_India09_BR_Variant_raw.g.vcf.gz
+H06_MSUSL       /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H06_MSUSL_BR_Variant_raw.g.vcf.gz
+H08_UGAbgTF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H08_UGAbgTF_BR_Variant_raw.g.vcf.gz
+H09_VM08        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H09_VM08_BR_Variant_raw.g.vcf.gz
+H10_Vmed07      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H10_Vmed07_BR_Variant_raw.g.vcf.gz
+H11_UGA47MP     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H11_UGA47MP_BR_Variant_raw.g.vcf.gz
+H12_UGA06EF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H12_UGA06EF_BR_Variant_raw.g.vcf.gz
+A01_LL01        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A01_LL01_BR_Variant_raw.g.vcf.gz
+E01_TGMTCBL     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E01_TGMTCBL_BR_Variant_raw.g.vcf.gz
+E03_BudyLee     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E03_MSUBudyLee_BR_Variant_raw.g.vcf.gz
+A03_KoreanTri   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A03_Korean_BR_Variant_raw.g.vcf.gz
+G07_AssamBT     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_G07_Assam1_BR_Variant_raw.g.vcf.gz
+H07_AssamST     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_H07_AssamSJ_BR_Variant_raw.g.vcf.gz
+A08_AssamTF     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A08_AssamTF_BR_Variant_raw.g.vcf.gz
+D06_DaveFave1   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D06_DaveFave1_BR_Variant_raw.g.vcf.gz
+E06_DaveFave2   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_E06_DaveFave2_BR_Variant_raw.g.vcf.gz
+F06_DaveFave3   /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F06_DaveFave3_BR_Variant_raw.g.vcf.gz
+F01_Bigleaf     /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_F01_MSUBL_BR_Variant_raw.g.vcf.gz
+C04_IlamTF      /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C04_IlamTF_BR_Variant_raw.g.vcf.gz
+B01_LL02        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_B01_LL02_BR_Variant_raw.g.vcf.gz
+C01_LL03        /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_C01_LL03_BR_Variant_raw.g.vcf.gz
+D01_Tetraploid  /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D01_Tetraploid_BR_Variant_raw.g.vcf.gz
+
+```
 ## Final filter (all diploid 96 samples) `final_filter_hard_filter.sh`
 ```
 /scratch/sp66927/tea_vcf/1_GATK
@@ -200,6 +319,32 @@ bcftools index "$FINALDIR/Tea_96_samples_MAF05_Missing30_Filtered.vcf.gz"
 
 echo "===== PIPELINE FINISHED SUCCESSFULLY: $(date) ====="
 ```
+## Hard filter `/scratch/sp66927/10_post_analysis/2_hard_filter` and `hardfilter_1.sh` 
+```
+#!/bin/bash
+#SBATCH --job-name=vcf_filter
+#SBATCH --partition=batch
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16G
+#SBATCH --time=4:00:00
+#SBATCH --output=/scratch/sp66927/10_post_analysis/1_all_vcfs/vcf_filter/%x.%j.out
+#SBATCH --error=/scratch/sp66927/10_post_analysis/1_all_vcfs/vcf_filter/%x.%j.err
+#SBATCH --mail-user=sp66927@uga.edu
+#SBATCH --mail-type=END,FAIL
+
+ml BCFtools/1.23.1-GCC-13.3.0
+
+cd /scratch/sp66927/10_post_analysis/1_all_vcfs
+
+bcftools view \
+  -i 'F_MISSING<=0.2 && MAF>=0.05 && MAC>=3' \
+  Tea_96_samples_final_SNP.vcf.gz \
+  -O z -o Tea_96_samples_MAC3_miss20_MAF05.vcf.gz
+
+bcftools index -t Tea_96_samples_MAC3_miss20_MAF05.vcf.gz
+```
+
 ## Extra codes for 15 ploidy samples (from mark duplicates to producing final gvcf) `/scratch/sp66927/tri_tetra` name 'vcf_tri_tetra.sh`
 ```
 #!/bin/bash
