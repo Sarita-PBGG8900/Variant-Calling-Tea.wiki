@@ -242,3 +242,14 @@ dev.off()
 ```
 ## Output
 <img width="1205" height="476" alt="Screenshot 2026-08-11 at 12 32 31 PM" src="https://github.com/user-attachments/assets/700c674b-d4f1-436e-8805-e4fccc5bf870" />
+
+## Cross validation (CV)
+```
+cv <- data.frame(K=1:10, error=c(0.70322,0.70202,0.69049,0.70860,0.73264,
+                                 0.77787,0.78537,0.83189,0.87764,0.90905))
+plot(cv$K, cv$error, type="b", pch=19, col="steelblue",
+     xlab="K", ylab="Cross-validation error")
+points(3, 0.69049, pch=19, col="red", cex=1.5)
+```
+<img width="1056" height="815" alt="Screenshot 2026-08-11 at 12 35 47 PM" src="https://github.com/user-attachments/assets/fa17d26b-3eb1-4147-9f62-fc20ea278a34" />
+
