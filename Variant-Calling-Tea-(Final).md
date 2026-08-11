@@ -16,7 +16,7 @@ ml Sabre/2013-09-28-GCC-13.3.0
 sabre pe -f LavUGATea_S25_L002_R1_001.fastq.gz -r LavUGATea_S25_L002_R2_001.fastq.gz -b GBS_new_barcodes.NsiI-MspI-289-384.txt \
 -u unknown_barcode1.fastq.gz -w unknown_barcode2.fastq.gz
 ```
-## Trimming and fastqc (fastp) (timmed_fastp_part2.sh)
+## Trimming and fastqc (`fastp`) (`timmed_fastp_part2.sh`)
 ```
 #!/bin/bash
 #SBATCH --job-name=fastp_fastqc_part2
@@ -95,7 +95,7 @@ echo "Job finished at: $(date)"
 ```
 
 
-## Reference genome download and index in `/scratch/sp66927/raw_data/5_Mapping/5_JGY_Hap_A_B` and the nano `jgy_hapA_index.sh`
+## Reference genome download `GWHGGGN00000000.1.genome.fasta.gz` and index in `/scratch/sp66927/raw_data/5_Mapping/5_JGY_Hap_A_B` and the nano `jgy_hapA_index.sh`
 ```
 #!/bin/bash
 #SBATCH --job-name=bwa_index         # Job name
@@ -111,6 +111,7 @@ echo "Job finished at: $(date)"
 ml BWA/0.7.18-GCCcore-13.3.0
 bwa index GWHGGGN00000000.1.genome.fasta.gz
 ```
+## All the required directories
 ```
 /scratch/sp66927/raw_data/5_Mapping/6_align_jgy/1_diploid_jgy
 /scratch/sp66927/raw_data/5_Mapping/6_align_jgy/2_tetraploid_jgy
@@ -191,7 +192,7 @@ for STATS in "$OUTPUT_DIR"/*.stats; do
     echo "$SAMPLE: $RATE mapped"
 done
 ```
-q
+
 ## Step 1 to 3 ( Add read groups to mark duplicates and alignment matrices) for 79 samples `/scratch/sp66927/tea_vcf` `step1to3.sh`
 ```
 #!/bin/bash
@@ -281,7 +282,7 @@ echo "===================================="
 echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
 echo "===================================="
 ```
-# Step 4 to 10 
+# Step 4 to 10 till producing gvcf files 
 ```
 #!/bin/bash
 #SBATCH --job-name=step4to10
@@ -419,6 +420,7 @@ echo "===================================="
 echo "ALL 79 SAMPLES COMPLETED SUCCESSFULLY"
 echo "===================================="
 ```
+## I have produced remaining gvcf files in next folder and merge all together
 
 ## Joint Genotyping of all 96 samples `/scratch/sp66927/tea_vcf/1_GATK` `96_joint_vcf.sh`
 ```
@@ -469,6 +471,7 @@ gatk GenotypeGVCFs \
 echo "Joint genotyping completed."
 echo "Output: ${OUTDIR}/Tea_96_samples_raw.vcf"
 ```
+
 ## `jgy_hapA_intervals.list` in `/scratch/sp66927/tea_vcf/1_GATK`
 ```
 GWHGGGN00000001.1
@@ -488,6 +491,7 @@ GWHGGGN00000014.1
 GWHGGGN00000015.1
 
 ```
+
 ## `sample_map.fixed.txt` in `/scratch/sp66927/tea_vcf/1_GATK`
 ```
 A02_JasonOlong  /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_A02_JasonOlong_BR_Variant_raw.g.vcf.gz
@@ -589,6 +593,7 @@ D01_Tetraploid  /scratch/sp66927/tea_vcf/1_GATK/9_final_gvcf/Final_D01_Tetraploi
 
 ```
 ## Final filter (all diploid 96 samples) `final_filter_hard_filter.sh`
+
 ```
 /scratch/sp66927/tea_vcf/1_GATK
 ```
@@ -674,6 +679,35 @@ bcftools view \
 
 bcftools index -t Tea_96_samples_MAC3_miss20_MAF05.vcf.gz
 ```
+## Post-analysis
+```
+bcftools index -s Tea_96_samples_MAC3_miss20_MAF05.vcf.gz \
+  | awk '{len+=$2; snp+=$3; printf "%s\t%.1f Mb\t%d SNPs\t%.1f SNP/Mb\n", $1, $2/1e6, $3, $3/($2/1e6)}
+         END{printf "\nTOTAL\t%.2f Gb\t%d SNPs\t%.1f SNP/Mb\n", len/1e9, snp, snp/(len/1e6)}'
+```
+```
+GWHGGGN00000001.1	249.3 Mb	7820 SNPs	31.4 SNP/Mb
+GWHGGGN00000002.1	215.2 Mb	6553 SNPs	30.4 SNP/Mb
+GWHGGGN00000003.1	215.5 Mb	5750 SNPs	26.7 SNP/Mb
+GWHGGGN00000004.1	224.2 Mb	6943 SNPs	31.0 SNP/Mb
+GWHGGGN00000005.1	197.6 Mb	6257 SNPs	31.7 SNP/Mb
+GWHGGGN00000006.1	204.8 Mb	5905 SNPs	28.8 SNP/Mb
+GWHGGGN00000007.1	272.8 Mb	5600 SNPs	20.5 SNP/Mb
+GWHGGGN00000008.1	197.4 Mb	5871 SNPs	29.7 SNP/Mb
+GWHGGGN00000009.1	188.9 Mb	4808 SNPs	25.4 SNP/Mb
+GWHGGGN00000010.1	172.9 Mb	4903 SNPs	28.4 SNP/Mb
+GWHGGGN00000011.1	143.9 Mb	3925 SNPs	27.3 SNP/Mb
+GWHGGGN00000012.1	160.4 Mb	5036 SNPs	31.4 SNP/Mb
+GWHGGGN00000013.1	156.8 Mb	3808 SNPs	24.3 SNP/Mb
+GWHGGGN00000014.1	171.1 Mb	4094 SNPs	23.9 SNP/Mb
+GWHGGGN00000015.1	137.0 Mb	4207 SNPs	30.7 SNP/Mb
+
+TOTAL	2.91 Gb	81480 SNPs	28.0 SNP/Mb
+```
+
+Variant calling initially identified **2,811,756 raw SNPs** across the 96 accessions. Following GATK hard filtering, **1,862,160 SNPs** passed the quality-filtering criteria. Subsequent filtering based on **minor allele frequency (MAF ≥ 0.05), minor allele count (MAC ≥ 3), and missingness ≤ 20%** reduced the dataset to **81,480 SNPs** distributed across 15 chromosomes spanning approximately **2.91 Gb**. These SNPs had a mean density of **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. 
+After removing multiallelic variants, **75,966 high-quality biallelic SNPs** were retained for downstream analyses. The final dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**.
+
 
 ## Extra codes for 15 ploidy samples (from mark duplicates to producing final gvcf) `/scratch/sp66927/tri_tetra` name 'vcf_tri_tetra.sh`
 ```
