@@ -1,10 +1,5 @@
 ## Counting SNPs and sequence length, SNP density (MAC>=3, Missingness 20 and MAF 0.05)
 
-Variant calling initially identified **2,811,756 raw SNPs** across the 96 accessions. Following GATK hard filtering, **1,862,160 SNPs** passed the quality-filtering criteria. Subsequent filtering based on **minor allele frequency (MAF ≥ 0.05), minor allele count (MAC ≥ 3), and missingness ≤ 20%** reduced the dataset to **81,480 SNPs** distributed across 15 chromosomes spanning approximately **2.91 Gb**. These SNPs had a mean density of **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. 
-After removing multiallelic variants, **75,966 high-quality biallelic SNPs** were retained for downstream analyses. The final dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**.
-
-(Prior to the removal of multiallelic variants, a total of **81,480 SNPs** were identified across **15 chromosomes**, spanning approximately **2.91 Gb** of the genome. The mean SNP density was **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. After removing multiallelic sites and applying the final filtering criteria, **75,966 high-quality biallelic SNPs** were retained for downstream analyses.)
-
 
 
 ```
@@ -31,6 +26,12 @@ GWHGGGN00000015.1	137.0 Mb	4207 SNPs	30.7 SNP/Mb
 
 TOTAL	2.91 Gb	81480 SNPs	28.0 SNP/Mb
 ```
+Variant calling initially identified **2,811,756 raw SNPs** across the 96 accessions. Following GATK hard filtering, **1,862,160 SNPs** passed the quality-filtering criteria. Subsequent filtering based on **minor allele frequency (MAF ≥ 0.05), minor allele count (MAC ≥ 3), and missingness ≤ 20%** reduced the dataset to **81,480 SNPs** distributed across 15 chromosomes spanning approximately **2.91 Gb**. These SNPs had a mean density of **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. 
+After removing multiallelic variants, **75,966 high-quality biallelic SNPs** were retained for downstream analyses. The final dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**.
+
+
+
+
 ## Same work
 ```
 bcftools index -s /scratch/sp66927/10_post_analysis/1_all_vcfs/Tea_96_samples_MAC3_miss20_MAF05.vcf.gz
@@ -52,6 +53,9 @@ GWHGGGN00000013.1	156771692	3808
 GWHGGGN00000014.1	171097944	4094
 GWHGGGN00000015.1	137026877	4207
 ```
+Prior to the removal of multiallelic variants, a total of **81,480 SNPs** were identified across **15 chromosomes**, spanning approximately **2.91 Gb** of the genome. The mean SNP density was **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. After removing multiallelic sites and applying the final filtering criteria, **75,966 high-quality biallelic SNPs** were retained for downstream analyses.
+
+
 # Removing multiallelic sites 
 ```
 cd /scratch/sp66927/10_post_analysis/1_all_vcfs
