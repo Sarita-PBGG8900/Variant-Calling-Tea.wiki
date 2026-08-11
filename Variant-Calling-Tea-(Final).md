@@ -708,7 +708,10 @@ TOTAL	2.91 Gb	81480 SNPs	28.0 SNP/Mb
 Variant calling initially identified **2,811,756 raw SNPs** across the 96 accessions. Following GATK hard filtering, **1,862,160 SNPs** passed the quality-filtering criteria. Subsequent filtering based on **minor allele frequency (MAF ≥ 0.05), minor allele count (MAC ≥ 3), and missingness ≤ 20%** reduced the dataset to **81,480 SNPs** distributed across 15 chromosomes spanning approximately **2.91 Gb**. These SNPs had a mean density of **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. 
 After removing multiallelic variants, **75,966 high-quality biallelic SNPs** were retained for downstream analyses. The final dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**.
 
-
+# Important : my final files were `Tea_96_biallelic.vcf.gz`, `Tea_96_samples_MAC3_miss20_MAF05.vcf.gz` and `Tea_96_samples_MAF05_Missing30_Filtered.vcf.gz` in following folder.
+```
+/scratch/sp66927/10_post_analysis/1_all_vcfs
+```
 ## Extra codes for 15 ploidy samples (from mark duplicates to producing final gvcf) `/scratch/sp66927/tri_tetra` name 'vcf_tri_tetra.sh`
 ```
 #!/bin/bash
