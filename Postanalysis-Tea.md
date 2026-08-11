@@ -1,4 +1,6 @@
 ## Counting SNPs and sequence length, SNP density (MAC>=3, Missingness 20 and MAF 0.05)
+##  
+
 
 ```
 bcftools index -s Tea_96_samples_MAC3_miss20_MAF05.vcf.gz \
@@ -61,6 +63,12 @@ bcftools view -H Tea_96_biallelic.vcf.gz | wc -l
 bcftools index -s Tea_96_biallelic.vcf.gz \
   | awk '{len+=$2; snp+=$3} END{printf "%d SNPs across %s chromosomes, %.1f SNP/Mb\n", snp, NR, snp/(len/1e6)}'
 ```
+## 
+```
+A total of **75,966 biallelic SNPs** were identified across **15 chromosomes** in **96 accessions** after filtering for a **minor allele frequency (MAF) ≥ 0.05**, **minor allele count (MAC) ≥ 3**, and **missingness ≤ 20%**. The filtered dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**. The overall SNP density was approximately **26.1 SNPs per Mb**, corresponding to **one SNP every 38 kb**.
+```
+
+
 ## For LD prune and PCA
 ```
  ml PLINK/2.0.0-a.6.20-gfbf-2024a
