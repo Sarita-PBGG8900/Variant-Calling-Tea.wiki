@@ -1,4 +1,4 @@
-## Demultiplexing ( sabre.sh)
+## Demultiplexing (`sabre.sh`) `/scratch/sp66927/raw_data`
 ```
 #!/bin/bash
 #SBATCH --job-name=sabre_d         # Job name
