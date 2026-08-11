@@ -100,6 +100,32 @@ plink2 --vcf Tea_96_biallelic.vcf.gz \
 awk 'NR>0{s+=$1; v[NR]=$1} END{for(i=1;i<=NR;i++) printf "PC%d\t%.2f%%\n", i, 100*v[i]/s}' tea_pca.eigenval
 ```
 ```
+PC1     17.41%
+PC2     15.81%
+PC3     12.46%
+PC4     10.33%
+PC5     9.89%
+PC6     8.00%
+PC7     7.22%
+PC8     7.17%
+PC9     5.92%
+PC10    5.79%
+```
+## Nonprunned
+```
+PC1     21.38%
+PC2     15.29%
+PC3     13.02%
+PC4     9.97%
+PC5     9.36%
+PC6     7.53%
+PC7     6.50%
+PC8     6.46%
+PC9     5.36%
+PC10    5.12%
+```
+
+```
 pca <- read.table("tea_pca.eigenvec", header = TRUE, comment.char = "")
 eig <- scan("tea_pca.eigenval")
 pct <- round(100 * eig / sum(eig), 1)
