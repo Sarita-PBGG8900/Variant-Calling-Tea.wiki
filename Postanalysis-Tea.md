@@ -132,7 +132,8 @@ PC7     6.50%
 PC8     6.46%
 PC9     5.36%
 PC10    5.12%
+
 ```
 # Plot 2 (PCA without LD prune)
-<img width="1800" height="1400" alt="pca_nopruned" src="https://github.com/user-attachments/assets/7e41b40a-8986-4ed1-a346-e940d266036d" />
+<img width="1187" height="892" alt="Screenshot 2026-08-11 at 10 37 30 AM" src="https://github.com/user-attachments/assets/7f5621d2-4795-41e6-b1a6-a0417f424bec" />
 
