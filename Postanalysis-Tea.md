@@ -1,3 +1,5 @@
+## Counting SNPs and sequence length, SNP density (MAC>=3, Missingness 20 and MAF 0.05)
+
 ```
 bcftools index -s Tea_96_samples_MAC3_miss20_MAF05.vcf.gz \
   | awk '{len+=$2; snp+=$3; printf "%s\t%.1f Mb\t%d SNPs\t%.1f SNP/Mb\n", $1, $2/1e6, $3, $3/($2/1e6)}
@@ -22,6 +24,7 @@ GWHGGGN00000015.1	137.0 Mb	4207 SNPs	30.7 SNP/Mb
 
 TOTAL	2.91 Gb	81480 SNPs	28.0 SNP/Mb
 ```
+## Same work
 ```
 bcftools index -s /scratch/sp66927/10_post_analysis/1_all_vcfs/Tea_96_samples_MAC3_miss20_MAF05.vcf.gz
 ```
@@ -53,10 +56,12 @@ bcftools view -m2 -M2 -v snps \
 bcftools index -t Tea_96_biallelic.vcf.gz
 bcftools view -H Tea_96_biallelic.vcf.gz | wc -l
 ```
+
 ```
 bcftools index -s Tea_96_biallelic.vcf.gz \
   | awk '{len+=$2; snp+=$3} END{printf "%d SNPs across %s chromosomes, %.1f SNP/Mb\n", snp, NR, snp/(len/1e6)}'
 ```
+## For LD prune and PCA
 ```
  ml PLINK/2.0.0-a.6.20-gfbf-2024a
 ```
@@ -99,6 +104,7 @@ plink2 --vcf Tea_96_biallelic.vcf.gz \
 
 awk 'NR>0{s+=$1; v[NR]=$1} END{for(i=1;i<=NR;i++) printf "PC%d\t%.2f%%\n", i, 100*v[i]/s}' tea_pca.eigenval
 ```
+## after LD prune
 ```
 PC1     17.41%
 PC2     15.81%
@@ -124,7 +130,12 @@ PC8     6.46%
 PC9     5.36%
 PC10    5.12%
 ```
+# Plot 1
+```
+[pca_pruned.pdf](https://github.com/user-attachments/files/30939254/pca_pruned.pdf)
 
+
+```
 ```
 pca <- read.table("tea_pca.eigenvec", header = TRUE, comment.char = "")
 eig <- scan("tea_pca.eigenval")
