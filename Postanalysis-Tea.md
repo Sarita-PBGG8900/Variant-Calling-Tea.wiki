@@ -253,3 +253,7 @@ points(3, 0.69049, pch=19, col="red", cex=1.5)
 ```
 <img width="1056" height="815" alt="Screenshot 2026-08-11 at 12 35 47 PM" src="https://github.com/user-attachments/assets/fa17d26b-3eb1-4147-9f62-fc20ea278a34" />
 
+## PCA after admixture
+<img width="1053" height="805" alt="Screenshot 2026-08-11 at 12 43 05 PM" src="https://github.com/user-attachments/assets/4f8a983b-148f-4cc5-9f28-b82b0852470f" />
+
+
