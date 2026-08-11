@@ -133,20 +133,6 @@ PC8     6.46%
 PC9     5.36%
 PC10    5.12%
 ```
-# Plot 1
-```
-[pca_pruned.pdf](https://github.com/user-attachments/files/30939254/pca_pruned.pdf)
+# Plot 2 (PCA without LD prune)
+<img width="1800" height="1400" alt="pca_nopruned" src="https://github.com/user-attachments/assets/7e41b40a-8986-4ed1-a346-e940d266036d" />
 
-
-```
-```
-pca <- read.table("tea_pca.eigenvec", header = TRUE, comment.char = "")
-eig <- scan("tea_pca.eigenval")
-pct <- round(100 * eig / sum(eig), 1)
-
-plot(pca$PC1, pca$PC2,
-     xlab = paste0("PC1 (", pct[1], "%)"),
-     ylab = paste0("PC2 (", pct[2], "%)"),
-     pch = 19)
-text(pca$PC1, pca$PC2, labels = pca$IID, cex = 0.5, pos = 3)
-```
