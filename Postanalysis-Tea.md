@@ -137,7 +137,7 @@ PC10    5.79%
 
 <img width="1128" height="699" alt="pca_prune" src="https://github.com/user-attachments/assets/1f21e956-6c25-4125-a2c9-d9d998484f8c" />
 
-## Nonprunned
+## PCA summary in Nonprunned
 ```
 PC1     21.38%
 PC2     15.29%
