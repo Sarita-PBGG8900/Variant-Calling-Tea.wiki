@@ -1,5 +1,7 @@
 ## Counting SNPs and sequence length, SNP density (MAC>=3, Missingness 20 and MAF 0.05)
-##  
+
+### Prior to the removal of multiallelic variants, a total of **81,480 SNPs** were identified across **15 chromosomes**, spanning approximately **2.91 Gb** of the genome. The mean SNP density was **28.0 SNPs/Mb**, ranging from **20.5 to 31.7 SNPs/Mb** among chromosomes. After removing multiallelic sites and applying the final filtering criteria, **75,966 high-quality biallelic SNPs** were retained for downstream analyses.
+
 
 
 ```
