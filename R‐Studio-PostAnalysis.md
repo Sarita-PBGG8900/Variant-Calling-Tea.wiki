@@ -125,3 +125,58 @@ Country        Admixed Cluster1 Cluster2 Cluster3
   USA_LA             1        0        0        1
   USA_SC             4        2        0       10
 ```
+```
+## ===========================================================================
+## DST CHECK  (run in RStudio, in your Structure_Analysis folder)
+## DST = proportion of identical genotypes between two samples.
+##   ~0.99-1.0        -> clones / same plant
+##   clearly above    -> siblings / close family
+##   panel average    -> ordinary unrelated accessions
+## ===========================================================================
+
+setwd("~/Structure_Analysis")
+
+kin <- read.table("tea_kinship.genome", header = TRUE)
+clusters <- read.csv("Qmatrix_with_assignments.csv")
+
+## ---- 0. Baseline: what does DST look like across the whole panel? ---------
+cat("===== Panel-wide DST (baseline) =====\n")
+print(summary(kin$DST))
+
+## Helper: pull pairwise DST within a set of sample names
+pairs_within <- function(samples) {
+  out <- kin[kin$IID1 %in% samples & kin$IID2 %in% samples,
+             c("IID1", "IID2", "DST", "IBS0")]
+  out[order(-out$DST), ]
+}
+
+## ---- 1. VM family (Cluster2): siblings should be clearly above baseline ---
+vm <- clusters$sample[clusters$assignment == "Cluster2"]
+cat("\n===== Cluster2 / VM family pairs =====\n")
+print(pairs_within(vm))
+
+## ---- 2. vetmed family: same test ------------------------------------------
+vet <- grep("vet", clusters$sample, ignore.case = TRUE, value = TRUE)
+cat("\n===== vetmed samples found:", paste(vet, collapse = ", "), "=====\n")
+if (length(vet) >= 2) print(pairs_within(vet))
+
+## ---- 3. Assam samples: are they truly clones of one tree? -----------------
+assam <- grep("assam", clusters$sample, ignore.case = TRUE, value = TRUE)
+cat("\n===== Assam samples found:", paste(assam, collapse = ", "), "=====\n")
+if (length(assam) >= 2) print(pairs_within(assam))
+# READ IT LIKE THIS:
+#   DST ~0.99+  -> yes, same plant (clones) -> cluster split was technical
+#   DST lower   -> NOT the same plant -> labels/records are wrong somewhere
+
+## ---- 4. Scan the WHOLE panel for hidden duplicates (DST > 0.95) -----------
+cat("\n===== All pairs with DST > 0.95 anywhere in the panel =====\n")
+dups <- kin[kin$DST > 0.95, c("IID1", "IID2", "DST", "IBS0")]
+if (nrow(dups) == 0) cat("None found - no duplicated accessions.\n") else
+  print(dups[order(-dups$DST), ])
+
+## ---- 5. Save everything for reference --------------------------------------
+write.csv(kin[order(-kin$DST),
+              c("IID1","IID2","DST","IBS0","PI_HAT")],
+          "all_pairwise_DST.csv", row.names = FALSE)
+cat("\nSaved: all_pairwise_DST.csv (every pair, sorted by DST)\n")
+```
