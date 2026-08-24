@@ -134,7 +134,7 @@ Country        Admixed Cluster1 Cluster2 Cluster3
 ##   panel average    -> ordinary unrelated accessions
 ## ===========================================================================
 
-setwd("~/Structure_Analysis")
+
 
 kin <- read.table("tea_kinship.genome", header = TRUE)
 clusters <- read.csv("Qmatrix_with_assignments.csv")
@@ -180,3 +180,78 @@ write.csv(kin[order(-kin$DST),
           "all_pairwise_DST.csv", row.names = FALSE)
 cat("\nSaved: all_pairwise_DST.csv (every pair, sorted by DST)\n")
 ```
+```
+## ===========================================================================
+## FINAL PCA FIGURE (Yadav et al. style)
+##  - all samples shown as filled dots, colored by region
+##  - quadrant lines at x = 0 and y = 0
+##  - bold axis titles and bold tick values
+## Run in RStudio, in your Structure_Analysis folder.
+## ===========================================================================
+
+setwd("/Users/ugawoody/Desktop/pca/Structure_Analysis/VMM_Drop")
+list.files()
+
+library(dplyr)
+library(ggplot2)
+
+## ---- 1. Read PCA output ----------------------------------------------------
+pca <- read.table("tea_v2_pca.eigenvec")
+colnames(pca) <- c("FID", "sample", paste0("PC", 1:(ncol(pca) - 2)))
+
+eig <- scan("tea_v2_pca.eigenval")
+pc1 <- round(100 * eig[1] / sum(eig), 1)
+pc2 <- round(100 * eig[2] / sum(eig), 1)
+
+popmap <- read.table("popmap.txt", col.names = c("sample", "pop", "region"))
+pca <- left_join(pca, popmap, by = "sample")
+stopifnot(!any(is.na(pca$region)))
+
+## ---- 2. Plot ---------------------------------------------------------------
+p <- ggplot(pca, aes(x = PC1, y = PC2, color = region)) +
+  # quadrant lines (drawn first so points sit on top)
+  geom_hline(yintercept = 0, linetype = "dashed",
+             color = "grey40", linewidth = 0.5) +
+  geom_vline(xintercept = 0, linetype = "dashed",
+             color = "grey40", linewidth = 0.5) +
+  geom_point(size = 3.2, alpha = 0.9) +          # all dots, no shapes
+  scale_color_manual(values = c(
+    "Caucasus"  = "#E64B35",
+    "EastAsia"  = "#3C5488",
+    "SouthAsia" = "#00A087",
+    "USA"       = "#F39B7F")) +
+  labs(x = paste0("PC1 (", pc1, "%)"),
+       y = paste0("PC2 (", pc2, "%)"),
+       color = "Region") +
+  theme_bw(base_size = 14) +
+  theme(
+    axis.title      = element_text(face = "bold", size = 14),
+    axis.text       = element_text(face = "bold", size = 12, color = "black"),
+    legend.title    = element_text(face = "bold", size = 13),
+    legend.text     = element_text(size = 12),
+    panel.grid.minor = element_blank(),
+    panel.border    = element_rect(color = "black", linewidth = 0.8)
+  )
+
+print(p)
+
+ggsave("Figure_PCA_final.pdf", p, width = 8, height = 6)
+ggsave("Figure_PCA_final.png", p, width = 8, height = 6, dpi = 600)
+
+cat("Saved: Figure_PCA_final.pdf and Figure_PCA_final.png\n")
+
+## ---- 3. Optional: how many samples fall in each quadrant -------------------
+pca$quadrant <- with(pca, ifelse(PC1 >= 0 & PC2 >= 0, "Q1 (+,+)",
+                          ifelse(PC1 <  0 & PC2 >= 0, "Q2 (-,+)",
+                          ifelse(PC1 <  0 & PC2 <  0, "Q3 (-,-)", "Q4 (+,-)"))))
+cat("\n===== Samples per quadrant by region =====\n")
+print(table(Region = pca$region, Quadrant = pca$quadrant))
+```
+```
+Region      Q1 (+,+) Q2 (-,+) Q3 (-,-) Q4 (+,-)
+  Caucasus         0        7        1        0
+  EastAsia        17       10        2        2
+  SouthAsia        3       13        2        2
+  USA              3        6        0       13
+```
+## above after the VMM drop -15 with total 81 samples
