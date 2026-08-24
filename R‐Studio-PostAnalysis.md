@@ -19,13 +19,16 @@ list.files()
 q_file <- "tea_admix.3.Q" # your ADMIXTURE K=3 Q file
 fam_file    <- "tea_admix.fam"      # the .fam from the SAME plink dataset
 popmap_file <- "popmap.txt"      # the popmap (sample, pop, region)   
-```                                              
+```  
+```                                            
 ## ---- STEP 2: load packages (install once if needed) ------------------------
 
 # install.packages(c("dplyr","tidyr","ggplot2"))   # <- run once, then leave as comment
 library(dplyr)
 library(tidyr)
 library(ggplot2)
+```
+```
 
 ## ---- STEP 3: read the files and join them ----------------------------------
 
@@ -42,7 +45,8 @@ Q <- left_join(Q, popmap, by = "sample")
 
 # safety check: errors here mean sample names in .fam and popmap don't match
 stopifnot(!any(is.na(Q$region)))
-
+```
+```
 ## ---- STEP 4: STRUCTURE-style bar plot, grouped by region -------------------
 
 Q_long <- Q %>%
@@ -61,7 +65,9 @@ p <- ggplot(Q_long, aes(x = sample, y = ancestry, fill = cluster)) +
 
 print(p)                                              # shows plot in RStudio
 ggsave("structure_barplot.pdf", p, width = 12, height = 4)
+```
 
+```
 ## ---- STEP 5: assign each sample to a cluster (Q >= 0.8 rule) ---------------
 
 qcols <- c("Cluster1", "Cluster2", "Cluster3")
@@ -77,6 +83,8 @@ print(table(Region = Q$region, Cluster = Q$assignment))
 
 cat("\n===== Country x Cluster =====\n")
 print(table(Country = Q$pop, Cluster = Q$assignment))
+```
+```
 
 ## ---- STEP 7: save results for the diversity analysis -----------------------
 
