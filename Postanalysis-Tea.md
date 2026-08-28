@@ -255,5 +255,79 @@ points(3, 0.69049, pch=19, col="red", cex=1.5)
 
 ## PCA after admixture
 <img width="1053" height="805" alt="Screenshot 2026-08-11 at 12 43 05 PM" src="https://github.com/user-attachments/assets/4f8a983b-148f-4cc5-9f28-b82b0852470f" />
+## PCA with final LD prune
+```
+## ===========================================================================
+## PCA PLOT — PC1 vs PC2, colored by region, four quadrants, no sample names
+## Input : tea_pca.eigenvec + tea_pca.eigenval + popmap.txt
+## Output: Figure_PCA_region.pdf / .png
+## RUN WITH: Cmd+Shift+S (Source)
+## ===========================================================================
 
+setwd("/Users/ugawoody/Desktop/pca/PCA")
+
+library(ggplot2)
+
+## ---- Settings --------------------------------------------------------------
+ELLIPSE      <- FALSE      # TRUE = draw 95% ellipses, FALSE = points only
+LEGEND_TITLE <- "Region"   # e.g. "Region", "Population", "Origin"
+
+## ---- 1. Read PCA output ----------------------------------------------------
+pca <- read.table("tea_pca.eigenvec", comment.char = "")
+if (grepl("^#", pca[1, 1])) pca <- pca[-1, ]          # drop plink2 header line
+colnames(pca) <- c("FID", "sample", paste0("PC", 1:(ncol(pca) - 2)))
+for (i in 3:ncol(pca)) pca[[i]] <- as.numeric(pca[[i]])
+
+eig <- scan("tea_pca.eigenval")
+v   <- round(100 * eig / sum(eig), 1)
+
+## ---- 2. Attach region ------------------------------------------------------
+popmap <- read.table("popmap.txt", col.names = c("sample", "pop", "region"))
+pca$region <- factor(popmap$region[match(pca$sample, popmap$sample)])
+stopifnot(!any(is.na(pca$region)))                    # stops if names mismatch
+
+pal <- c("Caucasus"  = "#FF0000",   # red
+         "EastAsia"  = "#0000FF",   # blue
+         "SouthAsia" = "#00FF00",   # green
+         "USA"       = "#FFA500")   # orange
+
+## ---- 3. Plot ---------------------------------------------------------------
+p <- ggplot(pca, aes(PC1, PC2, color = region)) +
+  geom_hline(yintercept = 0, linewidth = 0.6, color = "grey35") +
+  geom_vline(xintercept = 0, linewidth = 0.6, color = "grey35") +
+  {if (ELLIPSE) stat_ellipse(aes(group = region), type = "norm",
+                             level = 0.95, linewidth = 0.9)} +
+  geom_point(size = 3.2, alpha = 0.9) +
+  scale_color_manual(values = pal) +
+  labs(x     = paste0("PC1 (", v[1], "%)"),
+       y     = paste0("PC2 (", v[2], "%)"),
+       color = LEGEND_TITLE) +
+  theme_bw(base_size = 14) +
+  theme(
+    axis.title           = element_text(face = "bold", size = 15),
+    axis.text            = element_text(face = "bold", size = 12, color = "black"),
+    legend.title         = element_text(face = "bold", size = 13),
+    legend.text          = element_text(face = "bold", size = 12),
+    legend.position      = c(0.02, 0.98),
+    legend.justification = c(0, 1),
+    legend.background    = element_rect(fill = alpha("white", 0.7), color = NA),
+    panel.grid.minor     = element_blank(),
+    panel.border         = element_rect(color = "black", linewidth = 0.9)
+  )
+
+print(p)
+
+ggsave("Figure_PCA_region.pdf", p, width = 8, height = 6.5)
+ggsave("Figure_PCA_region.png", p, width = 8, height = 6.5, dpi = 600)
+
+cat("Saved: Figure_PCA_region.pdf / .png\n")
+
+## ---- 4. Variance explained -------------------------------------------------
+cat("\nVariance explained (%):\n")
+print(setNames(v[1:min(10, length(v))], paste0("PC", 1:min(10, length(v)))))
+```
+```
+ PC1  PC2  PC3  PC4  PC5  PC6  PC7  PC8  PC9 PC10 
+17.4 15.8 12.5 10.3  9.9  8.0  7.2  7.2  5.9  5.8 
+```
 
