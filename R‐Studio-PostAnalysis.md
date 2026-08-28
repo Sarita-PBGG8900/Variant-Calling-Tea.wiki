@@ -383,3 +383,125 @@ cat("Saved:\n",
 cat("\nVM / Assam samples present:\n")
 print(grep("VM|Assam", tree$tip.label, value = TRUE))
 ```
+## Read Depth
+```
+## ===========================================================================
+## READ DEPTH — summary statistics and boxplot by region
+## Input : Tea_96_biallelic.vcf.gz, popmap.txt  (same folder)
+## Output: Figure_read_depth.pdf / .png
+## Note  : green horizontal line = overall mean read depth (not in legend;
+##         describe it in the figure caption)
+## RUN WITH: Cmd+Shift+S (Source)
+## ===========================================================================
+
+setwd("/Users/ugawoody/Desktop/pca/read_depth")
+
+# install.packages("vcfR")
+library(vcfR)
+
+## ---- Settings --------------------------------------------------------------
+VCF_FILE  <- "Tea_96_biallelic.vcf.gz"
+POPMAP    <- "popmap.txt"
+Y_MAX     <- 10          # y-axis upper limit
+N_SUBSET  <- 5000        # SNPs sampled for the plot (NA = use all)
+
+CEX_SAMPLE <- 0.55       # size of sample names on x-axis
+CEX_YAXIS  <- 1.3        # size of y-axis numbers
+CEX_LAB    <- 1.6        # size of "Read depth" label
+CEX_MAIN   <- 1.8        # size of the title
+
+LINE_COL   <- "#00A651"  # color of the mean-depth line
+LINE_WD    <- 2.5        # thickness of the mean-depth line
+
+## ---- 1. Read the VCF and extract read depth --------------------------------
+vcf <- read.vcfR(VCF_FILE)
+dp  <- extract.gt(vcf, element = "DP", as.numeric = TRUE)
+
+cat("\nDP matrix:", nrow(dp), "SNPs x", ncol(dp), "samples\n")
+cat("Non-missing values:", sum(!is.na(dp)), "\n")
+
+## ---- 2. Summary statistics -------------------------------------------------
+cat("\n===== Overall read depth =====\n")
+print(summary(as.vector(dp)))
+
+dp_sample <- colMeans(dp, na.rm = TRUE)
+cat("\n===== Mean read depth per sample =====\n")
+print(summary(dp_sample))
+cat(sprintf("Mean across samples: %.2f  (range %.2f - %.2f)\n",
+            mean(dp_sample), min(dp_sample), max(dp_sample)))
+
+dp_snp <- rowMeans(dp, na.rm = TRUE)
+cat("\n===== Mean read depth per SNP =====\n")
+print(summary(dp_snp))
+
+## ---- 3. Region colors ------------------------------------------------------
+popmap <- read.table(POPMAP, col.names = c("sample", "pop", "region"))
+reg    <- popmap$region[match(colnames(dp), popmap$sample)]
+if (any(is.na(reg)))
+  cat("\nWARNING: no region for:",
+      paste(colnames(dp)[is.na(reg)], collapse = ", "), "\n")
+
+pal <- c("Caucasus"  = "#FF0000",     # red
+         "EastAsia"  = "#0000FF",     # blue
+         "SouthAsia" = "#00FF00",     # green
+         "USA"       = "#FFA500")     # orange
+
+boxcol <- pal[reg]
+boxcol[is.na(boxcol)] <- "grey80"
+
+## ---- 4. Sample SNPs once so all figures match ------------------------------
+set.seed(42)
+idx <- if (is.na(N_SUBSET) || N_SUBSET >= nrow(dp)) seq_len(nrow(dp)) else
+         sample(nrow(dp), N_SUBSET)
+dp_plot <- dp[idx, ]
+n <- ncol(dp_plot)
+
+## overall MEAN read depth — drawn as the green reference line
+mean_dp <- mean(dp, na.rm = TRUE)
+cat(sprintf("\nOverall mean read depth: %.2f\n", mean_dp))
+
+## ---- 5. Draw the figure ----------------------------------------------------
+draw_depth <- function() {
+  par(mar = c(9, 6, 4, 2))
+  boxplot(dp_plot,
+          ylim       = c(0, Y_MAX),
+          outline    = FALSE,
+          col        = boxcol,
+          border     = "grey30",
+          whisklty   = 1,                     # solid whiskers
+          staplelty  = 1,                     # solid caps
+          axes       = FALSE,                 # axes drawn separately below
+          ann        = FALSE)
+
+  ## green line at the overall mean read depth
+  abline(h = mean_dp, col = LINE_COL, lwd = LINE_WD)
+
+  ## x-axis: sample names, small but bold
+  axis(1, at = 1:n, labels = colnames(dp_plot), las = 2,
+       cex.axis = CEX_SAMPLE, font.axis = 2, tick = TRUE)
+
+  ## y-axis: large bold numbers
+  axis(2, las = 1, cex.axis = CEX_YAXIS, font.axis = 2)
+
+  box()
+  title(ylab = "Read depth", font.lab = 2, cex.lab = CEX_LAB, line = 3.5)
+  title(main = "Read depth per sample", font.main = 2, cex.main = CEX_MAIN)
+
+  ## legend: regions only (mean line described in the caption)
+  legend("topleft", legend = names(pal), fill = pal,
+         bty = "n", cex = 1.1, text.font = 2)
+}
+
+graphics.off()
+draw_depth()                                   # on-screen preview
+
+pdf("Figure_read_depth.pdf", width = 16, height = 7)
+draw_depth()
+dev.off()
+
+png("Figure_read_depth.png", width = 16, height = 7, units = "in", res = 600)
+draw_depth()
+dev.off()
+
+cat("\nSaved: Figure_read_depth.pdf and Figure_read_depth.png in", getwd(), "\n")
+```
