@@ -255,7 +255,9 @@ points(3, 0.69049, pch=19, col="red", cex=1.5)
 
 ## PCA after admixture
 <img width="1053" height="805" alt="Screenshot 2026-08-11 at 12 43 05 PM" src="https://github.com/user-attachments/assets/4f8a983b-148f-4cc5-9f28-b82b0852470f" />
+```
 ## PCA with final LD prune
+
 ```
 ## ===========================================================================
 ## PCA PLOT — PC1 vs PC2, colored by region, four quadrants, no sample names
