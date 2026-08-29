@@ -255,6 +255,7 @@ Region      Q1 (+,+) Q2 (-,+) Q3 (-,-) Q4 (+,-)
   USA              3        6        0       13
 ```
 ## above after the VMM drop -15 with total 81 samples
+
 ## NJT
 ```
 ## ===========================================================================
@@ -299,10 +300,10 @@ stopifnot(!any(is.na(region)))                     # stops if names don't match
 
 region <- factor(region)
 
-cols <- c("Caucasus"  = "#E64B35",                 # red
-          "EastAsia"  = "#3C5488",                 # dark blue
-          "SouthAsia" = "#00A087",                 # teal
-          "USA"       = "#F39B7F")                 # salmon
+cols <- c("Caucasus"  = "#FF0000",   # red
+         "EastAsia"  = "#0000FF",   # blue
+         "SouthAsia" = "#00FF00",   # green
+         "USA"       = "#FFA500")   # orange
 
 tipcol <- cols[as.character(region)]
 names(tipcol) <- rownames(d)                       # name by sample
