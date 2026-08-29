@@ -274,8 +274,8 @@ Region      Q1 (+,+) Q2 (-,+) Q3 (-,-) Q4 (+,-)
 ## RUN WITH: Cmd+Shift+S  (Source) so the whole file runs top to bottom.
 ## ===========================================================================
 
-setwd("/Users/ugawoody/Desktop/pca/NJT)
-
+setwd("/Users/ugawoody/Desktop/pca/NJT")
+libr
 # install.packages("ape")     # run once if needed
 library(ape)
 
