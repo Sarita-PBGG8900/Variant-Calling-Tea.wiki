@@ -712,6 +712,57 @@ After removing multiallelic variants, **75,966 high-quality biallelic SNPs** wer
 ```
 /scratch/sp66927/10_post_analysis/1_all_vcfs
 ```
+## Stats of final vcf files 
+
+```
+/scratch/sp66927/stat
+Tea_96_biallelic.vcf.gz | grep -E "^TSTV|^SN"
+```
+```
+no of sample = 96, total SNPs 75966, total biallelic 57890
+Final SNPs: 75,966
+Multiallelic sites: 0
+Transitions: 57,890
+Transversions: 18,076
+Ts/Tv = 3.20
+```
+```
+bcftools query -f '%REF\t%ALT\n' Tea_96_biallelic.vcf.gz | \
+awk '
+BEGIN{OFS="\t"}
+length($1)==1 && length($2)==1 {
+  a=$1; b=$2
+  key = (a<b) ? a"/"b : b"/"a      # A/G and G/A count together
+  c[key]++; n++
+}
+END{
+  ts = c["A/G"] + c["C/T"]
+  tv = c["A/C"] + c["A/T"] + c["G/T"] + c["C/G"]
+  printf "Total SNPs\t%d\n", n
+  printf "Transitions\t%d\t%.2f%%\n", ts, 100*ts/n
+  printf "Transversions\t%d\t%.2f%%\n", tv, 100*tv/n
+  printf "Ts/Tv ratio\t%.2f\n\n", ts/tv
+  split("A/G C/T A/C A/T G/T C/G", k, " ")
+  for (i=1; i<=6; i++) printf "%s\t%d\t%.2f%%\n", k[i], c[k[i]], 100*c[k[i]]/n
+}'
+
+```
+## Output
+```
+Total SNPs	75966
+Transitions	57890	76.21%
+Transversions	18076	23.79%
+Ts/Tv ratio	3.20
+
+A/G	29001	38.18%
+C/T	28889	38.03%
+A/C	4737	6.24%
+A/T	4823	6.35%
+G/T	4862	6.40%
+C/G	3654	4.81%
+```
+
+
 ## Extra codes for 15 ploidy samples (from mark duplicates to producing final gvcf) `/scratch/sp66927/tri_tetra` name 'vcf_tri_tetra.sh`
 ```
 #!/bin/bash
