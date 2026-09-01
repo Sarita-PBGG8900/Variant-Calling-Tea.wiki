@@ -524,5 +524,47 @@ ggsave("1Figure_STRUCTURE_K2.pdf", p1, width = 12, height = 4)
 ggsave("1Figure_STRUCTURE_K2.png", p1, width = 12, height = 4, dpi = 600)
 
 cat("\nSaved: 1Figure_STRUCTURE_K2.pdf / .png\n")
-```
 
+## ---- Export cluster assignments -------------------------------------------
+out <- Q[, c("sample", qcols, "assignment", "maxQ")]
+out <- out[order(out$assignment, -out$maxQ), ]
+
+write.csv(out, "STRUCTURE_K2_assignments.csv", row.names = FALSE)
+
+cat("\n===== Accessions per cluster =====\n")
+print(table(out$assignment))
+
+
+split(out$sample, out$assignment)
+
+
+popmap <- read.table("popmap.txt", col.names = c("sample","pop","region"))
+out$region  <- popmap$region[match(out$sample, popmap$sample)]
+out$country <- popmap$pop[match(out$sample, popmap$sample)]
+write.csv(out, "STRUCTURE_K2_assignments.csv", row.names = FALSE)
+
+table(out$region, out$assignment)     # cross-tab: region x cluster
+```
+## Result
+```
+Cluster1 Cluster2 
+      87        9
+ Cluster1 Cluster2
+  Caucasus         8        0
+  EastAsia        31        0
+  SouthAsia       19        1
+  USA             29        8
+ 
+$Cluster1
+ [1] "A06_India11"      "A10_Vmed01"       "A12_UGA52MP"      "B10_Vmed02"       "D01_Tetraploid"   "D02_Rosea02"      "D05_India04"      "D10_Vmed04"       "E10_Vmed05"       "F10_Vmed55"       "G05_India08"     
+[12] "D11_FRS04"        "C10_Vmed03"       "E04_Ilam02"       "F04_Ilam22"       "E03_BudyLee"      "G12_UGA04EF"      "B01_LL02"         "B05_BC02Purple"   "B06_India1202"    "B11_SLR02"        "C01_LL03"        
+[23] "C12_UGA90EF"      "D04_Ilam05"       "D12_UGA90TF"      "E02_RoseaER"      "E07_YunnanER"     "F07_YunnanSJ"     "G02_Yabukita"     "H05_India09"      "H11_UGA47MP"      "E12_Bulldog1"     "A11_Vmed08"      
+[34] "C11_FRS02"        "H03_SuperSochi"   "H04_Ilam06"       "A01_LL01"         "F01_Bigleaf"      "E08_Rog5"         "F11_UGA19TF"      "B12_UGA68MP"      "E11_UGA19EF"      "A05_BC01TF"       "F12_UGA02EF"     
+[45] "F05_India06"      "H10_Vmed07"       "G04_Ilam03"       "G10_Vmed06"       "G01_Hawaii"       "F08_Rog6"         "F02_Yutaka"       "D07_FRS01"        "E06_DaveFave2"    "E01_TGMTCBL"      "D08_Rog3"        
+[56] "C05_LowlandNepal" "D03_ChiaTsao"     "C02_Rosea"        "G08_UGAbgYL"      "C08_Rog2"         "E05_India05"      "G11_UGA46MP"      "B04_SochiN"       "H07_AssamST"      "H02_Gangwondo"    "A04_SochiSA"     
+[67] "G07_AssamBT"      "H06_MSUSL"        "C03_Korean02"     "B08_Rog1"         "C06_India13"      "C04_IlamTF"       "D06_DaveFave1"    "G06_MSUS"         "H01_SmallLeaf"    "B02_TGMTCSL"      "H12_UGA06EF"     
+[78] "F06_DaveFave3"    "A07_MSUBeau"      "F03_CarolinaE"    "A02_JasonOlong"   "A03_KoreanTri"    "G03_FairhopeS"    "B07_MSClone1"     "C07_MSClone2"     "B03_Korean01"     "H08_UGAbgTF"     
+
+$Cluster2
+[1] "A08_AssamTF" "A09_VMM"     "B09_VM02"    "C09_VM03"    "D09_VM04"    "E09_VM05"    "F09_VM06"    "G09_VM07"    "H09_VM08"   
+```
