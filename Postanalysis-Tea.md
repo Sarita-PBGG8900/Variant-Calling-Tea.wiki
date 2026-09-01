@@ -333,7 +333,7 @@ print(setNames(v[1:min(10, length(v))], paste0("PC", 1:min(10, length(v)))))
  PC1  PC2  PC3  PC4  PC5  PC6  PC7  PC8  PC9 PC10 
 17.4 15.8 12.5 10.3  9.9  8.0  7.2  7.2  5.9  5.8 
 ```
-## R-code for STRUCTURE (with k=2 and k=3)
+## R-code for STRUCTURE (k=3)
 ```
 setwd("/Users/ugawoody/Desktop/pca/1_Structure/with_k_3")
 list.files()
@@ -405,7 +405,68 @@ ggsave("1Figure_STRUCTURE_K3.pdf", p1, width = 12, height = 4)
 ggsave("1Figure_STRUCTURE_K3.png", p1, width = 12, height = 4, dpi = 600)
 
 cat("\nSaved: 1Figure_STRUCTURE_K3.pdf / .png\n")
+## ---- Export cluster assignments -------------------------------------------
+out <- Q[, c("sample", qcols, "assignment", "maxQ")]
+out <- out[order(out$assignment, -out$maxQ), ]
 
+write.csv(out, "STRUCTURE_K3_assignments.csv", row.names = FALSE)
+
+cat("\n===== Accessions per cluster =====\n")
+print(table(out$assignment))
+
+
+split(out$sample, out$assignment)
+
+
+popmap <- read.table("popmap.txt", col.names = c("sample","pop","region"))
+out$region  <- popmap$region[match(out$sample, popmap$sample)]
+out$country <- popmap$pop[match(out$sample, popmap$sample)]
+write.csv(out, "STRUCTURE_K3_assignments.csv", row.names = FALSE)
+
+table(out$region, out$assignment)     # cross-tab: region x cluster
+```
+```
+          Cluster1 Cluster2 Cluster3
+  Caucasus         8        0        0
+  EastAsia        11       20        0
+  SouthAsia       15        4        1
+  USA             13       16        8
+
+Cluster1 Cluster2 Cluster3 
+      47       40        9 
+> split(out$sample, out$assignment)
+$Cluster1
+ [1] "B10_Vmed02"       "C10_Vmed03"       "D10_Vmed04"       "E10_Vmed05"       "A11_Vmed08"       "B05_BC02Purple"   "H10_Vmed07"       "E04_Ilam02"       "G10_Vmed06"      
+[10] "E12_Bulldog1"     "F04_Ilam22"       "H04_Ilam06"       "D04_Ilam05"       "B06_India1202"    "E05_India05"      "F08_Rog6"         "D03_ChiaTsao"     "C08_Rog2"        
+[19] "G04_Ilam03"       "G01_Hawaii"       "H05_India09"      "D08_Rog3"         "B08_Rog1"         "E08_Rog5"         "C05_LowlandNepal" "A05_BC01TF"       "C06_India13"     
+[28] "H03_SuperSochi"   "G06_MSUS"         "C04_IlamTF"       "B04_SochiN"       "A06_India11"      "F06_DaveFave3"    "F10_Vmed55"       "H06_MSUSL"        "C07_MSClone2"    
+[37] "A02_JasonOlong"   "B07_MSClone1"     "A04_SochiSA"      "A10_Vmed01"       "A03_KoreanTri"    "F05_India06"      "B03_Korean01"     "E02_RoseaER"      "G03_FairhopeS"   
+[46] "H12_UGA06EF"      "H08_UGAbgTF"     
+
+$Cluster2
+ [1] "C01_LL03"       "D11_FRS04"      "E03_BudyLee"    "A01_LL01"       "E01_TGMTCBL"    "B01_LL02"       "C12_UGA90EF"    "F01_Bigleaf"    "D12_UGA90TF"    "C11_FRS02"      "D07_FRS01"     
+[12] "A12_UGA52MP"    "G07_AssamBT"    "H07_AssamST"    "E06_DaveFave2"  "E11_UGA19EF"    "C02_Rosea"      "F11_UGA19TF"    "B12_UGA68MP"    "D06_DaveFave1"  "D01_Tetraploid" "G08_UGAbgYL"   
+[23] "E07_YunnanER"   "G02_Yabukita"   "H11_UGA47MP"    "D05_India04"    "G05_India08"    "H01_SmallLeaf"  "G11_UGA46MP"    "B02_TGMTCSL"    "B11_SLR02"      "G12_UGA04EF"    "C03_Korean02"  
+[34] "F12_UGA02EF"    "A07_MSUBeau"    "H02_Gangwondo"  "F03_CarolinaE"  "D02_Rosea02"    "F02_Yutaka"     "F07_YunnanSJ"  
+
+$Cluster3
+[1] "A09_VMM"     "B09_VM02"    "C09_VM03"    "D09_VM04"    "E09_VM05"    "F09_VM06"    "G09_VM07"    "H09_VM08"    "A08_AssamTF"
+
+
+> split(out$region, out$assignment)
+$Cluster1
+ [1] "USA"       "USA"       "USA"       "USA"       "USA"       "SouthAsia" "USA"       "SouthAsia" "USA"       "USA"       "SouthAsia" "SouthAsia" "SouthAsia" "SouthAsia" "SouthAsia"
+[16] "Caucasus"  "EastAsia"  "Caucasus"  "SouthAsia" "EastAsia"  "SouthAsia" "Caucasus"  "Caucasus"  "Caucasus"  "SouthAsia" "SouthAsia" "SouthAsia" "Caucasus"  "EastAsia"  "SouthAsia"
+[31] "Caucasus"  "SouthAsia" "EastAsia"  "USA"       "EastAsia"  "EastAsia"  "EastAsia"  "EastAsia"  "Caucasus"  "USA"       "EastAsia"  "SouthAsia" "EastAsia"  "EastAsia"  "USA"      
+[46] "USA"       "USA"      
+
+$Cluster2
+ [1] "EastAsia"  "USA"       "USA"       "EastAsia"  "EastAsia"  "EastAsia"  "USA"       "EastAsia"  "USA"       "USA"       "EastAsia"  "USA"       "SouthAsia" "SouthAsia" "EastAsia" 
+[16] "USA"       "EastAsia"  "USA"       "USA"       "EastAsia"  "EastAsia"  "USA"       "EastAsia"  "EastAsia"  "USA"       "SouthAsia" "SouthAsia" "EastAsia"  "USA"       "EastAsia" 
+[31] "USA"       "USA"       "EastAsia"  "USA"       "EastAsia"  "EastAsia"  "USA"       "EastAsia"  "EastAsia"  "EastAsia" 
+
+$Cluster3
+[1] "USA"       "USA"       "USA"       "USA"       "USA"       "USA"       "USA"       "USA"       "SouthAsia"
 ```
 ## k=2
 ```
