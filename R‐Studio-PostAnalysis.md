@@ -1,3 +1,122 @@
+## R code for structure
+```
+Q_FILE   <- "ClumppIndFile.output"   # <- CLUMPAK merged Q file for K=2
+FAM_FILE <- "data_str.fam"
+GROUP_BY <- "cluster"                # "cluster" = group by assigned cluster
+# "region"  = group by geographic region
+K        <- 2
+## ---- 1. Read the Q values --------------------------------------------------
+## CLUMPP output columns: index, index, (:), pop, then the K ancestry columns.
+## We take the LAST K numeric columns, which is robust to format differences.
+raw <- read.table(Q_FILE, stringsAsFactors = FALSE)
+num <- raw[, sapply(raw, is.numeric), drop = FALSE]
+Q   <- num[, (ncol(num) - K + 1):ncol(num), drop = FALSE]
+colnames(Q) <- paste0("Cluster", 1:K)
+
+fam <- read.table(FAM_FILE)
+stopifnot(nrow(Q) == nrow(fam))      # stops if the files don't line up
+Q$sample <- fam$V2
+## ---- 2. Assign each individual to its majority cluster ---------------------
+qcols <- paste0("Cluster", 1:K)
+Q$assignment <- apply(Q[, qcols], 1, function(x) names(x)[which.max(x)])
+Q$maxQ       <- apply(Q[, qcols], 1, max)
+
+cat("\n===== Individuals per cluster =====\n")
+print(table(Q$assignment))
+## ---- 3. Choose the grouping used to order the bars -------------------------
+if (GROUP_BY == "region") {
+  popmap  <- read.table("popmap.txt", col.names = c("sample","pop","region"))
+  Q$group <- popmap$region[match(Q$sample, popmap$sample)]
+  stopifnot(!any(is.na(Q$group)))
+} else {
+  Q$group <- Q$assignment
+}
+## ---- 4. Order: by group, then by ancestry within group ---------------------
+Q_ord <- Q %>%
+  arrange(group, desc(maxQ)) %>%
+  mutate(sample = factor(sample, levels = unique(sample)))
+
+Q_long <- Q_ord %>%
+  pivot_longer(all_of(qcols), names_to = "cluster", values_to = "ancestry")
+## ---- 5. Plot ---------------------------------------------------------------
+pal <- c("Cluster1" = "#1F4E9C",      # blue
+         "Cluster2" = "#F08000")      # orange
+
+p <- ggplot(Q_long, aes(x = sample, y = ancestry, fill = cluster)) +
+  geom_col(width = 1) +
+  facet_grid(~ group, scales = "free_x", space = "free_x", switch = "x") +
+  scale_fill_manual(values = pal) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(x = NULL, y = "Membership coefficient (Q)", fill = NULL) +
+  theme_bw(base_size = 13) +
+  theme(
+    axis.text.x      = element_blank(),      # no sample names
+    axis.ticks.x     = element_blank(),
+    axis.title.y     = element_text(face = "bold", size = 14),
+    axis.text.y      = element_text(face = "bold", size = 11, color = "black"),
+    strip.text       = element_text(face = "bold", size = 12),
+    strip.background = element_rect(fill = "grey92", color = "black"),
+    legend.text      = element_text(face = "bold", size = 11),
+    panel.spacing    = unit(0.15, "lines"),
+    panel.grid       = element_blank()
+  )
+
+print(p)
+
+ggsave("Figure_STRUCTURE_K2.pdf", p, width = 12, height = 4)
+ggsave("Figure_STRUCTURE_K2.png", p, width = 12, height = 4, dpi = 600)
+
+cat("\nSaved: Figure_STRUCTURE_K2.pdf / .png\n")
+
+## ---- 6. Which samples are in the minority cluster? -------------------------
+small <- names(which.min(table(Q$assignment)))
+cat("\n===== Members of", small, "=====\n")
+print(Q[Q$assignment == small, c("sample", qcols)])
+# ---- 7. Save the table for reference ---------------------------------------
+write.csv(Q[, c("sample", qcols, "assignment", "maxQ")],
+          "STRUCTURE_K2_Qvalues.csv", row.names = FALSE)
+
+
+## ---- 4. Order: by group, then by ancestry within group ---------------------
+Q_ord <- Q %>%
+  arrange(group, desc(maxQ)) %>%
+  mutate(sample = factor(sample, levels = unique(sample)))
+
+Q_long <- Q_ord %>%
+  pivot_longer(all_of(qcols), names_to = "cluster", values_to = "ancestry")
+## ---- 5. Plot ---------------------------------------------------------------
+pal <- c("Cluster1" = "#1F4E9C",      # blue
+         "Cluster2" = "#F08000")      # orange
+
+p1 <- ggplot(Q_long, aes(x = sample, y = ancestry, fill = cluster)) +
+  geom_col(width = 1) +
+  facet_grid(~ group, scales = "free_x", space = "free_x", switch = "x") +
+  scale_fill_manual(values = pal) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(x = NULL, y = "Membership coefficient (Q)", fill = NULL) +
+  theme_bw(base_size = 13) +
+  theme(
+    axis.text.x      = element_text(angle = 90, size = 4, vjust = 0.5, hjust = 1),      # no sample names
+    axis.title.y     = element_text(face = "bold", size = 14),
+    axis.text.y      = element_text(face = "bold", size = 11, color = "black"),
+    strip.text       = element_blank(),
+    strip.background = element_rect(fill = "grey92", color = "black"),
+    legend.text      = element_text(face = "bold", size = 11),
+    panel.spacing    = unit(0, "lines"),
+    panel.grid       = element_blank()
+  )
+
+print(p1)
+
+ggsave("1Figure_STRUCTURE_K2.pdf", p1, width = 12, height = 4)
+ggsave("1Figure_STRUCTURE_K2.png", p1, width = 12, height = 4, dpi = 600)
+
+cat("\nSaved: 1Figure_STRUCTURE_K2.pdf / .png\n")
+```
+
+
+
+
 ## Rstudio Code for the Structure analysis
 ```
 ## ===========================================================================
