@@ -1,5 +1,10 @@
 ## R code for structure
 ```
+setwd("/Users/ugawoody/Desktop/pca/1_Structure")
+list.files()
+library(ggplot2)
+library(dplyr)
+library(tidyr)
 Q_FILE   <- "ClumppIndFile.output"   # <- CLUMPAK merged Q file for K=2
 FAM_FILE <- "data_str.fam"
 GROUP_BY <- "cluster"                # "cluster" = group by assigned cluster
