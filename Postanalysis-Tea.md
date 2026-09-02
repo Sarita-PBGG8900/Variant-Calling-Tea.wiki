@@ -235,7 +235,7 @@ ord <- order(q3$V1, q3$V2, q3$V3)   # sort by ancestry for a cleaner barplot
 
 pdf("admixture_K3.pdf", width=14, height=6)
 par(mar=c(9,4,2,1))
-barplot(t(as.matrix(q3[ord,])), col=c("#4E79A7","#F28E2B","#59A14F"),
+barplot(t(as.matrix(q3[ord,])), col=c("#0000FF","FF0000","FFA500"),
         border=NA, space=0, las=2, cex.names=0.5,
         ylab="Ancestry proportion", names.arg=rownames(q3)[ord])
 dev.off()
@@ -256,6 +256,337 @@ points(3, 0.69049, pch=19, col="red", cex=1.5)
 ## PCA after admixture
 <img width="1053" height="805" alt="Screenshot 2026-08-11 at 12 43 05 PM" src="https://github.com/user-attachments/assets/4f8a983b-148f-4cc5-9f28-b82b0852470f" />
 ```
+
+
+## Amixture (currently update sept 1)
+```
+## ADMIXTURE BAR PLOT (K = 3) — styled to match the STRUCTURE K=3 figure
+## Input : tea_admix.3.Q, tea_admix.fam   (96-sample set)
+##         popmap.txt  (only needed if GROUP_BY = "region")
+## Output: Figure_ADMIXTURE_K3.pdf / .png + assignment table
+## RUN WITH: Cmd+Shift+S (Source)
+## ===========================================================================
+
+setwd("/Users/ugawoody/Desktop/pca/2_admixture")
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+
+## ---- Settings --------------------------------------------------------------
+Q_FILE   <- "tea_admix.3.Q"
+FAM_FILE <- "tea_admix.fam"
+GROUP_BY <- "cluster"        # "cluster" or "region"
+K        <- 3
+STRIP_WELL <- TRUE           # drop the A01_ style plate prefix from labels
+
+## ---- 1. Read Q values and sample names -------------------------------------
+Q <- read.table(Q_FILE)
+colnames(Q) <- paste0("Cluster", 1:K)
+
+fam <- read.table(FAM_FILE)
+stopifnot(nrow(Q) == nrow(fam))
+Q$sample <- fam$V2
+
+if (STRIP_WELL) Q$sample <- sub("^[A-H][0-9]{2}_", "", Q$sample)
+
+## ---- 2. Assign each accession to its majority cluster ----------------------
+qcols <- paste0("Cluster", 1:K)
+Q$assignment <- apply(Q[, qcols], 1, function(x) names(x)[which.max(x)])
+Q$maxQ       <- apply(Q[, qcols], 1, max)
+
+cat("\n===== Accessions per cluster =====\n")
+print(table(Q$assignment))
+
+## ---- 3. Grouping used to order the bars ------------------------------------
+if (GROUP_BY == "region") {
+  popmap  <- read.table("popmap.txt", col.names = c("sample", "pop", "region"))
+  key     <- if (STRIP_WELL) sub("^[A-H][0-9]{2}_", "", popmap$sample) else popmap$sample
+  Q$group <- popmap$region[match(Q$sample, key)]
+  stopifnot(!any(is.na(Q$group)))
+} else {
+  Q$group <- Q$assignment
+}
+
+## ---- 4. Order: by group, then by ancestry within group ---------------------
+Q_ord <- Q %>%
+  arrange(group, desc(maxQ)) %>%
+  mutate(sample = factor(sample, levels = unique(sample)))
+
+Q_long <- Q_ord %>%
+  pivot_longer(all_of(qcols), names_to = "cluster", values_to = "ancestry")
+
+## ---- 5. Plot ---------------------------------------------------------------
+pal <- c("Cluster1" = "#0000FF",     # blue
+         "Cluster2" = "#FFA500",     # orange
+         "Cluster3" = "#FF0000")     # red
+
+p <- ggplot(Q_long, aes(x = sample, y = ancestry, fill = cluster)) +
+  geom_col(width = 1) +
+  
+  scale_fill_manual(values = pal) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(x = NULL, y = "Ancestry proportion (Q)", fill = NULL) +
+  theme_bw(base_size = 13) +
+  theme(
+    axis.text.x      = element_text(angle = 90, size = 4.5, vjust = 0.5,
+                                    hjust = 1, face = "bold"),
+    axis.title.y     = element_text(face = "bold", size = 14),
+    axis.text.y      = element_text(face = "bold", size = 11, color = "black"),
+    strip.text       = element_blank(),
+    strip.background = element_blank(),
+    legend.text      = element_text(face = "bold", size = 11),
+    panel.spacing    = unit(0, "lines"),
+    panel.grid       = element_blank()
+  )
+
+print(p)
+
+ggsave("Figure_ADMIXTURE_K3.pdf", p, width = 16, height = 4.5)
+ggsave("Figure_ADMIXTURE_K3.png", p, width = 16, height = 4.5, dpi = 600)
+
+## ---- 6. Export assignments and compare with region -------------------------
+out <- Q[, c("sample", qcols, "assignment", "maxQ")]
+out <- out[order(out$assignment, -out$maxQ), ]
+write.csv(out, "ADMIXTURE_K3_assignments.csv", row.names = FALSE)
+
+if (file.exists("popmap.txt")) {
+  popmap <- read.table("popmap.txt", col.names = c("sample", "pop", "region"))
+  key    <- if (STRIP_WELL) sub("^[A-H][0-9]{2}_", "", popmap$sample) else popmap$sample
+  reg    <- popmap$region[match(out$sample, key)]
+  cat("\n===== Cluster x Region =====\n")
+  print(table(Cluster = out$assignment, Region = reg))
+}
+
+cat("\nSaved: Figure_ADMIXTURE_K3.pdf / .png and ADMIXTURE_K3_assignments.csv\n")
+```
+
+## Prior admixed
+```
+table(Cluster = out$assignment, Region = reg)
+          Region
+Cluster    Caucasus EastAsia SouthAsia USA
+  Cluster1        8       10        14  11
+  Cluster2        0        0         1   9
+  Cluster3        0       21         5  17
+```
+
+```
+Admixed Cluster1 Cluster2 Cluster3 
+      32       27        9       28 
+
+  Region
+Cluster    Caucasus EastAsia SouthAsia USA
+  Admixed         3       17         3   9
+  Cluster1        5        2        12   8
+  Cluster2        0        0         1   8
+  Cluster3        0       12         4  12
+> table(Cluster = out$assignment, Country = out$country)
+          Country
+Cluster    Assam_hybrid China Georgia India Japan Korea Nepal Russia Taiwan USA_AL USA_GA USA_LA USA_SC
+  Admixed             0     7       0     3     6     4     0      3      0      1      3      1      4
+  Cluster1            0     0       5     3     1     0     9      0      1      0      6      0      2
+  Cluster2            1     0       0     0     0     0     0      0      0      0      8      0      0
+  Cluster3            2     4       0     2     8     0     0      0      0      0      1      1     10
+```
+
+### Result
+```
+out[out$assignment == "Cluster1", ]
+out[out$assignment == "Cluster2", ]
+out[out$assignment == "Cluster3", ]
+out[out$assignment == "Admixed", ]
+```
+```
+       fullname    region country Cluster1 Cluster2 Cluster3 assignment     maxQ
+5        A05_BC01TF SouthAsia   Nepal 0.999980 0.000010 0.000010   Cluster1 0.999980
+11       A11_Vmed08       USA  USA_SC 0.999980 0.000010 0.000010   Cluster1 0.999980
+17   B05_BC02Purple SouthAsia   Nepal 0.999980 0.000010 0.000010   Cluster1 0.999980
+18    B06_India1202 SouthAsia   India 0.999980 0.000010 0.000010   Cluster1 0.999980
+22       B10_Vmed02       USA  USA_GA 0.999980 0.000010 0.000010   Cluster1 0.999980
+32         C08_Rog2  Caucasus Georgia 0.999980 0.000010 0.000010   Cluster1 0.999980
+34       C10_Vmed03       USA  USA_GA 0.999980 0.000010 0.000010   Cluster1 0.999980
+39     D03_ChiaTsao  EastAsia  Taiwan 0.999980 0.000010 0.000010   Cluster1 0.999980
+40       D04_Ilam05 SouthAsia   Nepal 0.999980 0.000010 0.000010   Cluster1 0.999980
+46       D10_Vmed04       USA  USA_GA 0.999980 0.000010 0.000010   Cluster1 0.999980
+53      E05_India05 SouthAsia   India 0.999980 0.000010 0.000010   Cluster1 0.999980
+56         E08_Rog5  Caucasus Georgia 0.999980 0.000010 0.000010   Cluster1 0.999980
+58       E10_Vmed05       USA  USA_GA 0.999980 0.000010 0.000010   Cluster1 0.999980
+60     E12_Bulldog1       USA  USA_SC 0.999980 0.000010 0.000010   Cluster1 0.999980
+64       F04_Ilam22 SouthAsia   Nepal 0.999980 0.000010 0.000010   Cluster1 0.999980
+68         F08_Rog6  Caucasus Georgia 0.999980 0.000010 0.000010   Cluster1 0.999980
+73       G01_Hawaii  EastAsia   Japan 0.999980 0.000010 0.000010   Cluster1 0.999980
+82       G10_Vmed06       USA  USA_GA 0.999980 0.000010 0.000010   Cluster1 0.999980
+88       H04_Ilam06 SouthAsia   Nepal 0.999980 0.000010 0.000010   Cluster1 0.999980
+89      H05_India09 SouthAsia   India 0.999980 0.000010 0.000010   Cluster1 0.999980
+94       H10_Vmed07       USA  USA_GA 0.999980 0.000010 0.000010   Cluster1 0.999980
+20         B08_Rog1  Caucasus Georgia 0.999977 0.000013 0.000010   Cluster1 0.999977
+52       E04_Ilam02 SouthAsia   Nepal 0.996263 0.003727 0.000010   Cluster1 0.996263
+29 C05_LowlandNepal SouthAsia   Nepal 0.992931 0.007059 0.000010   Cluster1 0.992931
+76       G04_Ilam03 SouthAsia   Nepal 0.980047 0.019943 0.000010   Cluster1 0.980047
+44         D08_Rog3  Caucasus Georgia 0.975656 0.024334 0.000010   Cluster1 0.975656
+28       C04_IlamTF SouthAsia   Nepal 0.815152 0.050261 0.134587   Cluster1 0.815152
+```
+```
+fullname    region      country Cluster1 Cluster2 Cluster3 assignment    maxQ
+8  A08_AssamTF SouthAsia Assam_hybrid    1e-05  0.99998    1e-05   Cluster2 0.99998
+9      A09_VMM       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+21    B09_VM02       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+33    C09_VM03       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+45    D09_VM04       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+57    E09_VM05       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+69    F09_VM06       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+81    G09_VM07       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+93    H09_VM08       USA       USA_GA    1e-05  0.99998    1e-05   Cluster2 0.99998
+```
+
+```
+fullname    region      country Cluster1 Cluster2 Cluster3 assignment     maxQ
+1        A01_LL01  EastAsia        Japan 0.000010 0.000010 0.999980   Cluster3 0.999980
+12    A12_UGA52MP       USA       USA_SC 0.000010 0.000010 0.999980   Cluster3 0.999980
+13       B01_LL02  EastAsia        Japan 0.000010 0.000010 0.999980   Cluster3 0.999980
+24    B12_UGA68MP       USA       USA_SC 0.000010 0.000010 0.999980   Cluster3 0.999980
+25       C01_LL03  EastAsia        Japan 0.000010 0.000010 0.999980   Cluster3 0.999980
+35      C11_FRS02       USA       USA_SC 0.000010 0.000010 0.999980   Cluster3 0.999980
+36    C12_UGA90EF       USA       USA_SC 0.000010 0.000010 0.999980   Cluster3 0.999980
+37 D01_Tetraploid  EastAsia        Japan 0.000010 0.000010 0.999980   Cluster3 0.999980
+42  D06_DaveFave1  EastAsia        China 0.000010 0.000010 0.999980   Cluster3 0.999980
+43      D07_FRS01  EastAsia        China 0.000010 0.000010 0.999980   Cluster3 0.999980
+47      D11_FRS04       USA       USA_SC 0.000010 0.000010 0.999980   Cluster3 0.999980
+49    E01_TGMTCBL  EastAsia        Japan 0.000010 0.000010 0.999980   Cluster3 0.999980
+51    E03_BudyLee       USA       USA_LA 0.000010 0.000010 0.999980   Cluster3 0.999980
+54  E06_DaveFave2  EastAsia        China 0.000010 0.000010 0.999980   Cluster3 0.999980
+55   E07_YunnanER  EastAsia        China 0.000010 0.000010 0.999980   Cluster3 0.999980
+59    E11_UGA19EF       USA       USA_SC 0.000010 0.000010 0.999980   Cluster3 0.999980
+61    F01_Bigleaf  EastAsia        Japan 0.000010 0.000010 0.999980   Cluster3 0.999980
+77    G05_India08 SouthAsia        India 0.000010 0.000010 0.999980   Cluster3 0.999980
+48    D12_UGA90TF       USA       USA_SC 0.000010 0.005593 0.994397   Cluster3 0.994397
+91    H07_AssamST SouthAsia Assam_hybrid 0.000010 0.013983 0.986007   Cluster3 0.986007
+79    G07_AssamBT SouthAsia Assam_hybrid 0.000010 0.021570 0.978420   Cluster3 0.978420
+26      C02_Rosea  EastAsia        Japan 0.000010 0.025803 0.974187   Cluster3 0.974187
+71    F11_UGA19TF       USA       USA_SC 0.029658 0.036816 0.933526   Cluster3 0.933526
+95    H11_UGA47MP       USA       USA_SC 0.095667 0.000010 0.904323   Cluster3 0.904323
+80    G08_UGAbgYL       USA       USA_GA 0.068327 0.052857 0.878816   Cluster3 0.878816
+41    D05_India04 SouthAsia        India 0.149032 0.000010 0.850958   Cluster3 0.850958
+23      B11_SLR02       USA       USA_SC 0.160444 0.000010 0.839546   Cluster3 0.839546
+50    E02_RoseaER  EastAsia        Japan 0.187989 0.000010 0.812001   Cluster3 0.812001
+```
+
+```
+fullname    region country Cluster1 Cluster2 Cluster3 assignment     maxQ
+67   F07_YunnanSJ  EastAsia   China 0.204026 0.000010 0.795964    Admixed 0.795964
+74   G02_Yabukita  EastAsia   Japan 0.193440 0.012130 0.794431    Admixed 0.794431
+16     B04_SochiN  Caucasus  Russia 0.793090 0.026790 0.180120    Admixed 0.793090
+30    C06_India13 SouthAsia   India 0.786988 0.069362 0.143650    Admixed 0.786988
+83    G11_UGA46MP       USA  USA_SC 0.184700 0.032248 0.783052    Admixed 0.783052
+6     A06_India11 SouthAsia   India 0.770092 0.000010 0.229898    Admixed 0.770092
+72    F12_UGA02EF       USA  USA_SC 0.233445 0.000010 0.766545    Admixed 0.766545
+14    B02_TGMTCSL  EastAsia   Japan 0.112929 0.135218 0.751852    Admixed 0.751852
+84    G12_UGA04EF       USA  USA_SC 0.259019 0.000010 0.740971    Admixed 0.740971
+66  F06_DaveFave3  EastAsia   China 0.739949 0.043047 0.217004    Admixed 0.739949
+78       G06_MSUS  EastAsia   China 0.739057 0.043953 0.216991    Admixed 0.739057
+85  H01_SmallLeaf  EastAsia   Japan 0.120543 0.141277 0.738180    Admixed 0.738180
+87 H03_SuperSochi  Caucasus  Russia 0.735349 0.004566 0.260085    Admixed 0.735349
+70     F10_Vmed55       USA  USA_GA 0.647488 0.000010 0.352502    Admixed 0.647488
+27   C03_Korean02  EastAsia   Korea 0.300810 0.061428 0.637762    Admixed 0.637762
+2  A02_JasonOlong  EastAsia   Japan 0.636655 0.095517 0.267828    Admixed 0.636655
+7     A07_MSUBeau  EastAsia   China 0.205866 0.175148 0.618987    Admixed 0.618987
+90      H06_MSUSL  EastAsia   China 0.616070 0.045915 0.338014    Admixed 0.616070
+86  H02_Gangwondo  EastAsia   Korea 0.362135 0.035901 0.601964    Admixed 0.601964
+4     A04_SochiSA  Caucasus  Russia 0.574554 0.031483 0.393963    Admixed 0.574554
+65    F05_India06 SouthAsia   India 0.396099 0.038872 0.565029    Admixed 0.565029
+10     A10_Vmed01       USA  USA_GA 0.559602 0.000010 0.440388    Admixed 0.559602
+62     F02_Yutaka  EastAsia   Japan 0.426246 0.015941 0.557813    Admixed 0.557813
+75  G03_FairhopeS       USA  USA_AL 0.553321 0.090351 0.356328    Admixed 0.553321
+3   A03_KoreanTri  EastAsia   Korea 0.551172 0.132443 0.316385    Admixed 0.551172
+63  F03_CarolinaE       USA  USA_LA 0.320894 0.129842 0.549263    Admixed 0.549263
+38    D02_Rosea02  EastAsia   Japan 0.452507 0.002342 0.545150    Admixed 0.545150
+31   C07_MSClone2  EastAsia   China 0.515043 0.176945 0.308012    Admixed 0.515043
+15   B03_Korean01  EastAsia   Korea 0.484483 0.125633 0.389884    Admixed 0.484483
+92    H08_UGAbgTF       USA  USA_GA 0.366620 0.476324 0.157057    Admixed 0.476324
+19   B07_MSClone1  EastAsia   China 0.473760 0.168105 0.358135    Admixed 0.473760
+96    H12_UGA06EF       USA  USA_SC 0.388645 0.203105 0.408250    Admixed 0.408250
+```
+## Admixture R Studio Code 
+```
+## ---- Admixed category (Q < 0.8 = admixed) ---------------------------------
+THRESH <- 0.8
+
+Q$assignment <- ifelse(Q$maxQ >= THRESH,
+                       apply(Q[, qcols], 1, function(x) names(x)[which.max(x)]),
+                       "Admixed")
+
+cat("\n===== Accessions per group (threshold", THRESH, ") =====\n")
+print(table(Q$assignment))
+sum(is.na(reg))                       # should be 0
+head(data.frame(sample = out$sample, region = reg), 15)
+table(Cluster = Q$assignment, Region = reg)
+table(Cluster = out$assignment, Region = reg)
+
+THRESH <- 0.8
+Q$maxQ       <- apply(Q[, qcols], 1, max)
+Q$assignment <- ifelse(Q$maxQ >= THRESH,
+                       apply(Q[, qcols], 1, function(x) names(x)[which.max(x)]),
+                       "Admixed")
+
+popmap   <- read.table("popmap.txt", col.names = c("sample","pop","region"))
+fam      <- read.table("tea_admix.fam")
+Q$fullname <- fam$V2
+Q$region   <- popmap$region[match(Q$fullname, popmap$sample)]
+Q$country  <- popmap$pop[match(Q$fullname, popmap$sample)]
+stopifnot(!any(is.na(Q$region)))
+
+out <- Q[order(Q$assignment, -Q$maxQ),
+         c("fullname", "region", "country", qcols, "assignment", "maxQ")]
+
+table(Cluster = out$assignment, Region = out$region)
+table(Cluster = out$assignment, Country = out$country)
+
+write.csv(out, "ADMIXTURE_K3_assignments.csv", row.names = FALSE)
+
+split(out$fullname, out$assignment)
+```
+
+```
+Q$group <- Q$assignment    
+Q_ord <- Q %>%
+  arrange(group, desc(maxQ)) %>%
+  mutate(sample = factor(fullname, levels = unique(fullname)))
+Q_long <- Q_ord %>%
+  pivot_longer(all_of(qcols), names_to = "cluster", values_to = "ancestry")
+
+    
+# ---- 5. Plot ---------------------------------------------------------------
+pal <- c("Cluster1" = "#0000FF",     # blue
+         "Cluster2" = "#FFA500",     # orange
+         "Cluster3" = "#FF0000")     # red
+
+p1 <- ggplot(Q_long, aes(x = sample, y = ancestry, fill = cluster)) +
+  geom_col(width = 1) +
+  facet_grid(~ group, scales = "free_x", space = "free_x", switch = "x") +
+  scale_fill_manual(values = pal) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(x = NULL, y = "Ancestry proportion (Q)", fill = NULL) +
+  theme_bw(base_size = 13) +
+  theme(
+    axis.text.x      = element_text(angle = 90, size = 4.5, vjust = 0.5,
+                                    hjust = 1, face = "bold"),
+    axis.title.y     = element_text(face = "bold", size = 14),
+    axis.text.y      = element_text(face = "bold", size = 11, color = "black"),
+    strip.text       = element_blank(),
+    strip.background = element_blank(),
+    legend.text      = element_text(face = "bold", size = 11),
+    panel.spacing    = unit(0, "lines"),
+    panel.grid       = element_blank()
+  )
+
+print(p1)
+
+ggsave("Figure_ADMIXTURE1_K3.pdf", p1, width = 16, height = 4.5)
+ggsave("Figure_ADMIXTURE1_K3.png", p1, width = 16, height = 4.5, dpi = 600)
+```
+
+
 
 ## PCA with final LD prune ( my presentation included)
 
