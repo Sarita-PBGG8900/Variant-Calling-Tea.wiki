@@ -242,16 +242,242 @@ cat("\nSaved: diversity_overall.csv, diversity_by_group.csv,",
     "pairwise_Fst.csv, amova_components.csv\n")
 ```
 ## at country level
-
 Hierarchical AMOVA attributed 0.50% of variation to differences among regions (p = 0.514), 7.36% to differences among countries within regions (p = 0.001), and 92.15% to variation within countries, indicating that what little genetic structure exists in the collection occurs at the country level rather than among broader geographic regions.
+
 ```
 Source	Variance	%	p
 Among regions	11.11	0.50	0.514
 Among countries within regions	164.04	7.36	0.001
 Within countries	2054.97	92.15	0.001
 ```
+## at cluster level in R 
+```
+## ===========================================================================
+## GENETIC DIVERSITY STATISTICS BY ADMIXTURE CLUSTER (hierfstat / adegenet)
+## Produces Ho, Hs, Ht, Dst, Htp, Dstp, Fst, Fstp, Fis, Dest, Gst,
+## per-group diversity, pairwise Fst, and AMOVA.
+##
+## Input : tea_96.vcf (or tea_81.vcf), popmap_cluster.txt
+##         popmap_cluster.txt columns: sample, country, region, cluster
+## RUN WITH: Cmd+Shift+S (Source)
+## ===========================================================================
 
+setwd("/Users/ugawoody/Desktop/pca/Diversity_Study/")
 
+library(vcfR)
+library(adegenet)
+library(hierfstat)
+library(poppr)
+
+## ---- Settings --------------------------------------------------------------
+VCF_FILE  <- "tea_96.vcf"      # must match the samples in the popmap
+GROUP     <- "cluster"         # "cluster", "region", or "pop" (country)
+SUBSET_N  <- 5000              # random SNPs for the slower steps (NA = all)
+DROP_ADMX <- FALSE             # TRUE = exclude the Admixed group
+
+## ---- 1. Read the VCF and attach groups ------------------------------------
+vcf <- read.vcfR(VCF_FILE)
+gi  <- vcfR2genind(vcf)
+
+popmap <- read.table("popmap_cluster.txt",
+                     col.names = c("sample", "pop", "region", "cluster"))
+
+grp <- popmap[[GROUP]][match(indNames(gi), popmap$sample)]
+stopifnot(!any(is.na(grp)))
+pop(gi) <- factor(grp)
+
+## optionally drop the Admixed individuals
+if (DROP_ADMX && "Admixed" %in% levels(pop(gi))) {
+  gi <- gi[pop(gi) != "Admixed"]
+  pop(gi) <- droplevels(pop(gi))
+}
+
+cat("\n===== Samples per group =====\n")
+print(table(pop(gi)))
+
+## ---- 2. Overall Nei statistics --------------------------------------------
+bs <- basic.stats(gi)
+
+cat("\n===== Overall diversity statistics =====\n")
+print(round(bs$overall, 4))
+
+Hs <- bs$overall["Hs"]; Ht <- bs$overall["Ht"]
+cat(sprintf("\nGst = 1 - (Hs/Ht) = %.4f\n", 1 - Hs / Ht))
+
+write.csv(as.data.frame(t(round(bs$overall, 4))),
+          "cluster_diversity_overall.csv", row.names = FALSE)
+
+## ---- 3. Per-cluster diversity ---------------------------------------------
+ho_grp  <- colMeans(bs$Ho,  na.rm = TRUE)
+hs_grp  <- colMeans(bs$Hs,  na.rm = TRUE)
+fis_grp <- colMeans(bs$Fis, na.rm = TRUE)
+
+per_group <- data.frame(
+  group = names(ho_grp),
+  n     = as.numeric(table(pop(gi))[names(ho_grp)]),
+  Ho    = round(ho_grp, 4),
+  Hs    = round(hs_grp, 4),
+  Fis   = round(fis_grp, 4)
+)
+
+cat("\n===== Diversity by cluster =====\n")
+print(per_group, row.names = FALSE)
+write.csv(per_group, "cluster_diversity_by_group.csv", row.names = FALSE)
+
+## ---- 4. Pairwise Fst (Weir & Cockerham 1984) ------------------------------
+set.seed(42)
+gi_sub <- gi
+if (!is.na(SUBSET_N) && nLoc(gi) > SUBSET_N) {
+  gi_sub <- gi[loc = sample(nLoc(gi), SUBSET_N)]
+}
+
+pw <- genet.dist(gi_sub, method = "WC84")
+
+cat("\n===== Pairwise Fst between clusters =====\n")
+print(round(as.matrix(pw), 4))
+write.csv(round(as.matrix(pw), 4), "cluster_pairwise_Fst.csv")
+
+## ---- 5. AMOVA --------------------------------------------------------------
+gc <- as.genclone(gi)
+strata(gc) <- data.frame(group = pop(gi))
+
+am <- poppr.amova(gc, ~group, within = FALSE, threads = 1)
+cat("\n===== AMOVA (among vs within clusters) =====\n")
+print(am$results)
+print(am$componentsofcovariance)
+write.csv(am$componentsofcovariance, "cluster_amova_components.csv")
+
+set.seed(42)
+print(randtest(am, nrepet = 999))
+
+## ---- 6. Cross-tab: cluster against region and country ---------------------
+cl  <- popmap$cluster[match(indNames(gi), popmap$sample)]
+reg <- popmap$region[match(indNames(gi), popmap$sample)]
+cty <- popmap$pop[match(indNames(gi), popmap$sample)]
+
+cat("\n===== Cluster x Region =====\n");  print(table(cl, reg))
+cat("\n===== Cluster x Country =====\n"); print(table(cl, cty))
+
+cat("\nSaved: cluster_diversity_overall.csv, cluster_diversity_by_group.csv,",
+    "cluster_pairwise_Fst.csv, cluster_amova_components.csv\n")
+
+```
+## Drop the admixed
+```
+  ## ===========================================================================
+      ## GENETIC DIVERSITY STATISTICS — ADMIXTURE CLUSTERS, ADMIXED GROUP EXCLUDED
+      ## Only strongly assigned accessions (Q >= 0.8) are analysed here.
+      ## Outputs use the prefix "noadmx_" so they do not overwrite the earlier run.
+      ##
+      ## Input : tea_96.vcf, popmap_cluster.txt (sample, country, region, cluster)
+      ## RUN WITH: Cmd+Shift+S (Source)
+      ## ===========================================================================
+      
+      setwd("/Users/ugawoody/Desktop/pca/Diversity_Study/cluster")
+      
+      library(vcfR)
+      library(adegenet)
+      library(hierfstat)
+      library(poppr)
+      
+      ## ---- Settings --------------------------------------------------------------
+      VCF_FILE  <- "Tea_96_biallelic.vcf.gz"
+      GROUP     <- "cluster"
+      SUBSET_N  <- 5000              # random SNPs for the slower steps (NA = all)
+      DROP_ADMX <- TRUE              # <-- Admixed individuals excluded
+      OUT       <- "noadmx_"         # prefix for all saved files
+      
+      ## ---- 1. Read the VCF and attach groups ------------------------------------
+      vcf <- read.vcfR(VCF_FILE)
+      gi  <- vcfR2genind(vcf)
+      
+      popmap <- read.table("popmap_cluster.txt",
+                           col.names = c("sample", "pop", "region", "cluster"))
+      
+      grp <- popmap[[GROUP]][match(indNames(gi), popmap$sample)]
+      stopifnot(!any(is.na(grp)))
+      pop(gi) <- factor(grp)
+      
+      cat("\n===== Samples per group (before dropping) =====\n")
+      print(table(pop(gi)))
+      
+      if (DROP_ADMX && "Admixed" %in% levels(pop(gi))) {
+        gi <- gi[pop(gi) != "Admixed"]
+        pop(gi) <- droplevels(pop(gi))
+        cat("\nAdmixed individuals removed.\n")
+      }
+      
+      cat("\n===== Samples per group (analysed) =====\n")
+      print(table(pop(gi)))
+      
+      ## ---- 2. Overall Nei statistics --------------------------------------------
+      bs <- basic.stats(gi)
+      
+      cat("\n===== Overall diversity statistics =====\n")
+      print(round(bs$overall, 4))
+      
+      Hs <- bs$overall["Hs"]; Ht <- bs$overall["Ht"]
+      cat(sprintf("\nGst = 1 - (Hs/Ht) = %.4f\n", 1 - Hs / Ht))
+      
+      write.csv(as.data.frame(t(round(bs$overall, 4))),
+                paste0(OUT, "diversity_overall.csv"), row.names = FALSE)
+      
+      ## ---- 3. Per-cluster diversity ---------------------------------------------
+      ho_grp  <- colMeans(bs$Ho,  na.rm = TRUE)
+      hs_grp  <- colMeans(bs$Hs,  na.rm = TRUE)
+      fis_grp <- colMeans(bs$Fis, na.rm = TRUE)
+      
+      per_group <- data.frame(
+        group = names(ho_grp),
+        n     = as.numeric(table(pop(gi))[names(ho_grp)]),
+        Ho    = round(ho_grp, 4),
+        Hs    = round(hs_grp, 4),
+        Fis   = round(fis_grp, 4)
+      )
+      
+      cat("\n===== Diversity by cluster =====\n")
+      print(per_group, row.names = FALSE)
+      write.csv(per_group, paste0(OUT, "diversity_by_group.csv"), row.names = FALSE)
+      
+      ## ---- 4. Pairwise Fst (Weir & Cockerham 1984) ------------------------------
+      set.seed(42)
+      gi_sub <- gi
+      if (!is.na(SUBSET_N) && nLoc(gi) > SUBSET_N) {
+        gi_sub <- gi[loc = sample(nLoc(gi), SUBSET_N)]
+      }
+      
+      pw <- genet.dist(gi_sub, method = "WC84")
+      
+      cat("\n===== Pairwise Fst between clusters =====\n")
+      print(round(as.matrix(pw), 4))
+      write.csv(round(as.matrix(pw), 4), paste0(OUT, "pairwise_Fst.csv"))
+      
+      ## ---- 5. AMOVA --------------------------------------------------------------
+      gc <- as.genclone(gi)
+      strata(gc) <- data.frame(group = pop(gi))
+      
+      am <- poppr.amova(gc, ~group, within = FALSE, threads = 1)
+      cat("\n===== AMOVA (among vs within clusters) =====\n")
+      print(am$results)
+      print(am$componentsofcovariance)
+      write.csv(am$componentsofcovariance, paste0(OUT, "amova_components.csv"))
+      
+      set.seed(42)
+      print(randtest(am, nrepet = 999))
+      
+      ## ---- 6. Cross-tabs ---------------------------------------------------------
+      cl  <- popmap$cluster[match(indNames(gi), popmap$sample)]
+      reg <- popmap$region[match(indNames(gi), popmap$sample)]
+      cty <- popmap$pop[match(indNames(gi), popmap$sample)]
+      
+      cat("\n===== Cluster x Region =====\n");  print(table(cl, reg))
+      cat("\n===== Cluster x Country =====\n"); print(table(cl, cty))
+      
+      cat("\nSaved with prefix '", OUT, "':\n",
+          "  diversity_overall.csv\n  diversity_by_group.csv\n",
+          "  pairwise_Fst.csv\n  amova_components.csv\n", sep = "")
+
+```
 
 # .het gives observed and expected homozygous count per sample plus Fstat, F<sub>IS</sub> you'll get from hierfstat
 ```
