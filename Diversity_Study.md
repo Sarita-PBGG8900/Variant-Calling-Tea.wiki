@@ -67,6 +67,7 @@ awk 'NR>1 && $3!="nan" && $3!="-nan" {s+=$3; ss+=$3*$3; n++}
      END {m=s/n; printf "mean pi = %.6f, SD = %.6f, n sites = %d\n", m, sqrt(ss/n - m*m), n}'  EastAsia.sites.pi
 ``` 
 ## Weir and Cockerham mean fst estimate among region, Pairwise F<sub>ST</sub> was estimated using the method of Weir and Cockerham (1984) as implemented in VCFtools v0.1.16.
+Weir and Cockerham mean Fst estimate: 0.017685, Weir and Cockerham weighted Fst estimate: 0.022249
 ```
 Caucasus	East Asia	South Asia	USA
 Caucasus	—	0.023	−0.002	0.025
@@ -98,6 +99,9 @@ Cluster 2	9	0.1355	0.2051	75,521
 Cluster 3	28	0.2363	0.1656	75,966
 Admixed	32	0.2399	0.1444	75,966
 ```
+## Weir and Cockerham mean Fst estimate: 0.14754
+Weir and Cockerham weighted Fst estimate: 0.26738
+
 ```
 
   | Admixed | Cluster 1 | Cluster 2 | Cluster 3
