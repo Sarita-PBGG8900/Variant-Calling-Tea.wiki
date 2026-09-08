@@ -242,8 +242,9 @@ cat("\nSaved: diversity_overall.csv, diversity_by_group.csv,",
     "pairwise_Fst.csv, amova_components.csv\n")
 ```
 ## at country level
-```
+
 Hierarchical AMOVA attributed 0.50% of variation to differences among regions (p = 0.514), 7.36% to differences among countries within regions (p = 0.001), and 92.15% to variation within countries, indicating that what little genetic structure exists in the collection occurs at the country level rather than among broader geographic regions.
+```
 Source	Variance	%	p
 Among regions	11.11	0.50	0.514
 Among countries within regions	164.04	7.36	0.001
