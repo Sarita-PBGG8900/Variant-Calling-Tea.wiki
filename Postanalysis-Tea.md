@@ -961,6 +961,8 @@ $Cluster2
 [1] "A08_AssamTF" "A09_VMM"     "B09_VM02"    "C09_VM03"    "D09_VM04"    "E09_VM05"    "F09_VM06"    "G09_VM07"    "H09_VM08"   
 ```
 ## PCA recent update based on cluster after admixture analysis 
+
+
 ````
 # =========================================================
 # PCA coloured by ADMIXTURE cluster + admixture barplot
