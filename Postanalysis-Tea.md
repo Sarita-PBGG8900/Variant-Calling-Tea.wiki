@@ -1045,8 +1045,8 @@ th <- theme_bw(base_size = 14) +
         legend.text      = element_text(face = "bold", size = 13),
         legend.key       = element_blank(),
         legend.background = element_blank(),
-        legend.position  = c(0.12, 0.88),      # legend inside, top-left
-        legend.justification = c(0, 1),
+        legend.position  = c(0.05, 0.88),      # legend inside, top-left
+        legend.justification = c(0, 0.5),
         plot.margin      = margin(12, 14, 10, 12))
 
 # (a) MAIN FIGURE: colour = cluster, with admixed individuals as their own group
