@@ -963,7 +963,7 @@ $Cluster2
 ## PCA recent update based on cluster after admixture analysis 
 
 
-````
+```
 # =========================================================
 # PCA coloured by ADMIXTURE cluster + admixture barplot
 # =========================================================
