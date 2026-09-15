@@ -380,7 +380,7 @@ Region      Q1 (+,+) Q2 (-,+) Q3 (-,-) Q4 (+,-)
 ```
 ## above after the VMM drop -15 with total 81 samples
 
-## NJT
+## NJT (previous based on region)
 ```
 ## ===========================================================================
 ## NEIGHBOR-JOINING TREE — FINAL v3 (Yadav et al. Fig. 3A style)
@@ -508,6 +508,156 @@ cat("Saved:\n",
 cat("\nVM / Assam samples present:\n")
 print(grep("VM|Assam", tree$tip.label, value = TRUE))
 ```
+
+## NJT (updated) based on the three cluster and admixture obtained recently updated 
+
+```
+## ===========================================================================
+## NEIGHBOR-JOINING TREE — coloured by ADMIXTURE cluster + admixed group
+##
+## Input : tea_all_dist.mdist + tea_all_dist.mdist.id   (PLINK --distance)
+##         pca_admixture_assignments.csv                (from the PCA script)
+##         popmap.txt                                   (optional, for region)
+## Output: Figure_NJ_cluster_labels.pdf/.png
+##         Figure_NJ_cluster_dots.pdf/.png
+##         tea_all_NJ.newick
+## ===========================================================================
+
+setwd("/Users/ugawoody/Desktop/pca/NJT")
+library(ape)
+
+dist_file   <- "tea_all_dist.mdist"
+id_file     <- "tea_all_dist.mdist.id"
+assign_file <- "/Users/ugawoody/Desktop/pca/3_pca_final/pca_admixture_assignments.csv"
+
+## ---- Appearance -----------------------------------------------------------
+LABEL_CEX    <- 0.70
+LABEL_OFFSET <- 0.006
+EDGE_WIDTH   <- 2.2
+DOT_CEX      <- 0.8
+
+## ---- 1. Distance matrix ----------------------------------------------------
+d   <- as.matrix(read.table(dist_file))
+ids <- read.table(id_file)                      # V1 = FID, V2 = IID
+rownames(d) <- colnames(d) <- ids$V2
+
+## ---- 2. Attach ADMIXTURE group --------------------------------------------
+asg <- read.csv(assign_file, stringsAsFactors = FALSE)
+
+grp <- asg$Group[match(rownames(d), asg$IID)]
+
+## If any sample is missing from the assignment file, report which:
+if (any(is.na(grp))) {
+  cat("Samples with no ADMIXTURE assignment:\n")
+  print(rownames(d)[is.na(grp)])
+  grp[is.na(grp)] <- "Unassigned"
+}
+
+grp <- factor(grp, levels = c("Cluster1", "Cluster2", "Cluster3",
+                              "Admixed", "Unassigned"))
+grp <- droplevels(grp)
+
+cols <- c("Cluster1"   = "#0000FF",   # blue
+          "Cluster2"   = "#FFA500",   # orange
+          "Cluster3"   = "#FF0000",   # red
+          "Admixed"    = "#00FF00",   # green
+          "Unassigned" = "grey50")
+
+tipcol <- cols[as.character(grp)]
+names(tipcol) <- rownames(d)
+
+## ---- 3. Build the NJ tree --------------------------------------------------
+tree <- nj(as.dist(d))
+tree <- ladderize(tree)
+
+tip_colors <- tipcol[tree$tip.label]
+stopifnot(!any(is.na(tip_colors)))
+
+## ---- 4. Colour branches by cluster ----------------------------------------
+## A branch is coloured only if every tip below it belongs to the same
+## cluster. Admixed tips are ignored when judging purity, so a clade that is
+## all Cluster1 plus a few admixed individuals still takes the Cluster1
+## colour. Set IGNORE_ADMIXED <- FALSE to require strict purity instead.
+IGNORE_ADMIXED <- TRUE
+
+ntip  <- length(tree$tip.label)
+nedge <- nrow(tree$edge)
+edge_colors <- rep("grey60", nedge)
+
+tip_grp <- setNames(as.character(grp)[match(tree$tip.label, rownames(d))],
+                    tree$tip.label)
+
+for (i in seq_len(nedge)) {
+  node <- tree$edge[i, 2]
+  tips <- if (node <= ntip) tree$tip.label[node] else
+            extract.clade(tree, node)$tip.label
+  regs <- unique(tip_grp[tips])
+  if (IGNORE_ADMIXED) regs <- setdiff(regs, c("Admixed", "Unassigned"))
+  if (length(regs) == 1) edge_colors[i] <- cols[regs]
+}
+
+## ---- 5. Shorten tip names (drop plate-well prefix) ------------------------
+tree$tip.label    <- sub("^[A-H][0-9]{2}[_ ]", "", tree$tip.label)
+names(tip_colors) <- tree$tip.label
+
+## ---- 6. Version A: labels + dots ------------------------------------------
+draw_labeled <- function() {
+  plot(tree, type = "fan",
+       tip.color    = tip_colors,
+       edge.color   = edge_colors,
+       edge.width   = EDGE_WIDTH,
+       cex          = LABEL_CEX,
+       font         = 2,
+       label.offset = LABEL_OFFSET,
+       no.margin    = TRUE)
+  tiplabels(pch = 19, col = tip_colors, cex = DOT_CEX)
+  legend("topright", legend = levels(grp), text.font = 2,
+         col = cols[levels(grp)], pch = 19, bty = "n", cex = 1.1,
+         title = "ADMIXTURE GROUP")
+}
+
+pdf("Figure_NJ_cluster_labels.pdf", width = 14, height = 14); draw_labeled(); dev.off()
+png("Figure_NJ_cluster_labels.png", width = 14, height = 14,
+    units = "in", res = 600);                                 draw_labeled(); dev.off()
+
+## ---- 7. Version B: dots only (main figure) --------------------------------
+draw_dots <- function() {
+  plot(tree, type = "fan", show.tip.label = FALSE,
+       edge.color = edge_colors,
+       edge.width = EDGE_WIDTH,
+       no.margin  = TRUE)
+  tiplabels(pch = 19, col = tip_colors, cex = 1.3)
+  legend("topright", legend = levels(grp), text.font = 2,
+         col = cols[levels(grp)], pch = 19, bty = "n", cex = 1.2,
+         title = "ADMIXTURE GROUP")
+}
+
+pdf("Figure_NJ_cluster_dots.pdf", width = 9, height = 9); draw_dots(); dev.off()
+png("Figure_NJ_cluster_dots.png", width = 9, height = 9,
+    units = "in", res = 600);                              draw_dots(); dev.off()
+
+write.tree(tree, file = "tea_all_NJ.newick")
+
+## ---- 8. Does the tree agree with ADMIXTURE? -------------------------------
+## Cut the tree into K groups and cross-tabulate against the ADMIXTURE
+## clusters — the same concordance check used for the PCA.
+K <- 3
+hc  <- hclust(as.dist(d), method = "average")     # UPGMA on the same distances
+cut <- cutree(hc, k = K)
+tab <- table(ADMIXTURE = grp[match(names(cut), rownames(d))], Tree = cut)
+cat("\nADMIXTURE group vs tree cluster:\n"); print(tab)
+
+## ---- 9. Optional: region colours alongside, as a second ring -------------
+## Reads popmap.txt and adds an outer ring of region dots, so one figure
+## shows both the genetic clusters and the geographic origin.
+# popmap <- read.table("popmap.txt", col.names = c("sample","pop","region"))
+# reg <- popmap$region[match(ids$V2, popmap$sample)]
+# regcols <- c("Caucasus"="#FF0000","EastAsia"="#0000FF",
+#              "SouthAsia"="#00FF00","USA"="#FFA500")
+# draw_dots()
+# tiplabels(pch = 19, col = regcols[as.character(reg)], cex = 1.0, offset = 0.012)
+```
+
 ## Read Depth
 ```
 ## ===========================================================================
