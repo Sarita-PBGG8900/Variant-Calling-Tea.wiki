@@ -1095,7 +1095,11 @@ write.csv(dat[, c("IID", "Pop", "Cluster", "Group", "maxQ", "Status",
                   "Quadrant", paste0("PC", 1:4))],
           "pca_admixture_assignments.csv", row.names = FALSE)
 ```
+
+
 ## A weighted neighbor-joining distance heatmap of cultivated C sinensis (i have in my presentation)
+
+
 ```
 ## ===========================================================================
 ## Weighted neighbour-joining distance heatmap
@@ -1208,8 +1212,6 @@ cat("Saved Figure_distance_heatmapNew.png / .pdf\n")
 ##   and drawn.
 ## - The row and column dendrograms are identical because the matrix is
 ##   symmetric; that is expected.
-
-
 ```
 
 
