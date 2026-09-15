@@ -1095,3 +1095,133 @@ write.csv(dat[, c("IID", "Pop", "Cluster", "Group", "maxQ", "Status",
                   "Quadrant", paste0("PC", 1:4))],
           "pca_admixture_assignments.csv", row.names = FALSE)
 ```
+## A weighted neighbor-joining distance heatmap of cultivated C sinensis (i have in my presentation)
+```
+## ===========================================================================
+## Weighted neighbour-joining distance heatmap
+## (style of Fig. 5, Franklinia alatamaha paper)
+##
+## Input : tea_all_dist.mdist + tea_all_dist.mdist.id  (PLINK --distance)
+##         pca_admixture_assignments.csv               (optional side colours)
+## Output: Figure_distance_heatmap.png / .pdf
+## ===========================================================================
+# install.packages("gplots")
+library(gplots)
+
+setwd("/Users/ugawoody/Desktop/pca/4_HeatMap")
+
+dist_file   <- "tea_all_dist.mdist"
+id_file     <- "tea_all_dist.mdist.id"
+assign_file <- "/Users/ugawoody/Desktop/pca/3_pca_final/pca_admixture_assignments.csv"
+
+## ---- 1. Distance matrix ---------------------------------------------------
+d   <- as.matrix(read.table(dist_file))
+ids <- read.table(id_file)
+rownames(d) <- colnames(d) <- ids$V2
+
+# optional: drop plate-well prefix from displayed labels
+rownames(d) <- colnames(d) <- sub("^[A-H][0-9]{2}[_ ]", "", rownames(d))
+
+## ---- 2. Colour sidebar by ADMIXTURE cluster (optional) --------------------
+asg <- read.csv(assign_file, stringsAsFactors = FALSE)
+asg$IID <- sub("^[A-H][0-9]{2}[_ ]", "", asg$IID)
+
+gcols <- c("Cluster1" = "#0000FF", "Cluster2" = "#FFA500",
+           "Cluster3" = "#FF0000", "Admixed"  = "#00FF00")
+side <- gcols[asg$Group[match(rownames(d), asg$IID)]]
+side[is.na(side)] <- "grey70"
+
+## ---- 3. Rescale colours to the real range of distances -------------------
+## The diagonal is 0 while all real distances sit in a narrow band (~0.20-0.27).
+## Leaving the diagonal in forces the whole colour ramp across 0-0.27 and the
+## matrix looks uniformly pale. Setting it to NA and scaling the breaks to the
+## off-diagonal range is what makes the block structure visible.
+d_plot <- d
+diag(d_plot) <- NA
+rng <- range(d_plot, na.rm = TRUE)
+brk <- seq(rng[1], rng[2], length.out = 65)
+cat("Distance range (off-diagonal):", round(rng, 4), "\n")
+
+heat_cols <- colorRampPalette(
+  c("#7F0000", "#E4002B", "#FF8C00", "#FFD700", "#FFFFE0"))(64)
+
+## ---- 4. Heatmap -----------------------------------------------------------
+## LINKAGE:
+##   "mcquitty" = WPGMA, the "weighted" in "weighted neighbour-joining"
+##   "average"  = UPGMA, the most common in germplasm papers
+##   "ward.D2"  = most compact, clearly bounded blocks (display choice)
+LINKAGE     <- "ward.D2"
+SHOW_LABELS <- TRUE          # FALSE for a clean main figure
+
+draw <- function() {
+  heatmap.2(d_plot,
+            distfun      = function(z) as.dist(replace(z, is.na(z), 0)),
+            hclustfun    = function(z) hclust(z, method = LINKAGE),
+            symm         = TRUE,
+            trace        = "none",
+            density.info = "histogram",
+            denscol      = "black",
+            col          = heat_cols,
+            breaks       = brk,
+            na.color     = "white",          # the diagonal
+            RowSideColors = side,
+            ColSideColors = side,
+            labRow       = if (SHOW_LABELS) rownames(d_plot) else FALSE,
+            labCol       = if (SHOW_LABELS) colnames(d_plot) else FALSE,
+            key.title    = NA,
+            key.xlab     = "Genetic distance",
+            keysize      = 1.0,
+            key.par      = list(mar = c(3.6, 3.0, 1.6, 0.5)),
+            cexRow       = 0.40,
+            cexCol       = 0.40,
+            margins      = c(8, 9))
+  
+  ## legend placed in device coordinates, in the empty area under the key
+  par(xpd = NA)
+  legend(x = grconvertX(0.02, "ndc", "user"),
+         y = grconvertY(0.74, "ndc", "user"),
+         legend = names(gcols), fill = gcols, border = NA,
+         bty = "n", cex = 0.6, title = "ADMIX GROUP", title.adj = 0)
+}
+
+png("Figure_distance_heatmapNew.png", width = 12, height = 11, units = "in", res = 600)
+draw(); dev.off()
+
+pdf("Figure_distance_heatmapNew.pdf", width = 12, height = 11)
+draw(); dev.off()
+
+cat("Saved Figure_distance_heatmapNew.png / .pdf\n")
+
+## ---- 4. Notes -------------------------------------------------------------
+## - Dark red = genetically similar, pale yellow = more distant.
+##   The diagonal is white (NA) because self-distance is uninformative.
+## - If the matrix still looks flat, try quantile breaks instead:
+##     brk <- quantile(d_plot, probs = seq(0, 1, length.out = 65), na.rm = TRUE)
+##   This maximises contrast but the scale is then non-linear - say so in
+##   the caption if you use it.
+## - Set SHOW_LABELS <- FALSE for the main figure and TRUE for a supplementary
+##   version with accession names.
+## - Change LINKAGE at the top to switch clustering method. Ward gives the
+##   tightest blocks but exaggerates group separation slightly, so state the
+##   method in the caption whichever you use. The grouping of accessions is
+##   driven by the distance matrix; linkage only affects how they are ordered
+##   and drawn.
+## - The row and column dendrograms are identical because the matrix is
+##   symmetric; that is expected.
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
