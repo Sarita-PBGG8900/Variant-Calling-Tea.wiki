@@ -960,3 +960,138 @@ $Cluster1
 $Cluster2
 [1] "A08_AssamTF" "A09_VMM"     "B09_VM02"    "C09_VM03"    "D09_VM04"    "E09_VM05"    "F09_VM06"    "G09_VM07"    "H09_VM08"   
 ```
+## PCA recent update based on cluster after admixture analysis 
+````
+# =========================================================
+# PCA coloured by ADMIXTURE cluster + admixture barplot
+# =========================================================
+library(ggplot2)
+
+setwd("/Users/ugawoody/Desktop/pca/3_pca_final")
+
+## ---- SETTINGS: edit these ----
+K        <- 3                      # must match the number in your .Q filename
+QTHRESH  <- 0.80                   # Q >= this = "Assigned", below = "Admixed"
+
+F_EIGENVEC <- "tea_pca.eigenvec"   # PLINK --pca output
+F_EIGENVAL <- "tea_pca.eigenval"
+F_Q        <- paste0("tea_admix.", K, ".Q")
+F_FAM      <- "tea_admix.fam"
+F_POPMAP   <- "popmap_cluster.txt" # sample IDs + population / cluster labels
+
+list.files()                       # check the names above match what you have
+
+## ---- 1. PCA ----
+ev <- read.table(F_EIGENVEC, header = FALSE)
+colnames(ev) <- c("FID", "IID", paste0("PC", 1:(ncol(ev) - 2)))
+
+eig <- scan(F_EIGENVAL)
+pve <- round(eig / sum(eig) * 100, 1)          # % variance explained per PC
+
+## ---- 2. ADMIXTURE Q (row order == .fam order) ----
+Q   <- read.table(F_Q)
+fam <- read.table(F_FAM)
+colnames(Q) <- paste0("Cluster", 1:K)
+Q$IID <- fam$V2
+
+stopifnot(nrow(Q) == nrow(ev))
+stopifnot(identical(as.character(Q$IID), as.character(ev$IID)))
+
+## ---- 3. Assign each individual to its dominant cluster ----
+Q$Cluster <- factor(paste0("Cluster", max.col(Q[, 1:K])))
+Q$maxQ    <- apply(Q[, 1:K], 1, max)
+Q$Status  <- ifelse(Q$maxQ >= QTHRESH, "Assigned", "Admixed")
+
+## Group = the cluster if Q >= threshold, otherwise "Admixed".
+## This is what gets plotted: K clusters + one admixed category.
+Q$Group <- factor(ifelse(Q$Status == "Admixed", "Admixed",
+                         as.character(Q$Cluster)),
+                  levels = c(paste0("Cluster", 1:K), "Admixed"))
+
+cat("\nGroup membership at Q >=", QTHRESH, ":\n"); print(table(Q$Group))
+
+dat <- merge(ev, Q[, c("IID", "Cluster", "maxQ", "Status", "Group")], by = "IID")
+
+## ---- 4. popmap: sampling site / a priori group ----
+## Expected: 2 columns (sample ID, population). Tab or space separated.
+## If your file HAS a header row, change header = FALSE to TRUE.
+pop <- read.table(F_POPMAP, header = FALSE, stringsAsFactors = FALSE)
+colnames(pop)[1:2] <- c("IID", "Pop")
+dat <- merge(dat, pop[, c("IID", "Pop")], by = "IID", all.x = TRUE)
+
+cat("\nADMIXTURE cluster vs popmap group:\n")
+print(table(dat$Pop, dat$Cluster))
+
+## ---- 5. PCA plots ----
+# three ADMIXTURE clusters + the admixed category
+cols <- c("Cluster1" = "#0000FF",    # blue
+          "Cluster2" = "#FFA500",    # orange
+          "Cluster3" = "#FF0000",    # red
+          "Admixed"  = "#00FF00")    # green
+
+# colours for the barplot: the K ancestry components only
+qcols <- cols[paste0("Cluster", 1:K)]
+
+th <- theme_bw(base_size = 14) +
+  theme(panel.border     = element_rect(colour = "black", fill = NA, linewidth = 1.1),
+        panel.grid.major = element_line(colour = "grey88", linewidth = 0.5),
+        panel.grid.minor = element_blank(),
+        axis.title       = element_text(face = "bold", size = 17, colour = "black"),
+        axis.text        = element_text(face = "bold", size = 14, colour = "black"),
+        axis.ticks       = element_line(colour = "black", linewidth = 0.9),
+        legend.title     = element_text(face = "bold", size = 15),
+        legend.text      = element_text(face = "bold", size = 13),
+        legend.key       = element_blank(),
+        legend.background = element_blank(),
+        legend.position  = c(0.12, 0.88),      # legend inside, top-left
+        legend.justification = c(0, 1),
+        plot.margin      = margin(12, 14, 10, 12))
+
+# (a) MAIN FIGURE: colour = cluster, with admixed individuals as their own group
+p1 <- ggplot(dat, aes(PC1, PC2, colour = Group)) +
+  geom_vline(xintercept = 0, colour = "grey25", linewidth = 0.8) +   # solid axis line
+  geom_hline(yintercept = 0, colour = "grey25", linewidth = 0.8) +
+  geom_point(size = 3.6, shape = 16) +
+  scale_colour_manual(values = cols, name = "Group") +
+  labs(x = paste0("PC1 (", pve[1], "%)"),
+       y = paste0("PC2 (", pve[2], "%)")) + th
+ggsave("PCA_by_admixture_cluster.png",  p1, width = 8, height = 7, dpi = 300)
+ggsave("PCA_by_admixture_cluster.tiff", p1, width = 8, height = 7, dpi = 300)
+
+## how many individuals fall in each quadrant, by group
+dat$Quadrant <- with(dat, ifelse(PC1 >= 0 & PC2 >= 0, "Q1 (+,+)",
+                          ifelse(PC1 <  0 & PC2 >= 0, "Q2 (-,+)",
+                          ifelse(PC1 <  0 & PC2 <  0, "Q3 (-,-)", "Q4 (+,-)"))))
+cat("\nIndividuals per quadrant:\n"); print(table(dat$Group, dat$Quadrant))
+
+## ---- 6. ADMIXTURE barplot ----
+long <- reshape(Q[, c("IID", paste0("Cluster", 1:K))],
+                direction = "long", varying = paste0("Cluster", 1:K),
+                v.names = "Qval", timevar = "Comp", idvar = "IID",
+                times = paste0("Cluster", 1:K))
+ord <- Q$IID[order(Q$Cluster, -Q$maxQ)]
+long$IID <- factor(long$IID, levels = ord)
+
+b <- ggplot(long, aes(IID, Qval, fill = Comp)) +
+  geom_col(width = 1) +
+  scale_fill_manual(values = qcols, name = NULL) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(x = "Individuals", y = "Ancestry proportion (Q)") +
+  theme_classic(base_size = 13) +
+  theme(axis.text.x  = element_blank(), axis.ticks.x = element_blank(),
+        axis.title   = element_text(face = "bold", size = 14, colour = "black"),
+        axis.text.y  = element_text(face = "bold", size = 11, colour = "black"),
+        legend.position = "top")
+ggsave("admixture_barplot.png", b, width = 10, height = 4, dpi = 300)
+
+## ---- 7. Concordance between ADMIXTURE and PCA ----
+km  <- kmeans(dat[, paste0("PC", 1:4)], centers = K, nstart = 50)
+tab <- table(ADMIXTURE = dat$Cluster, Kmeans_on_PCs = km$cluster)
+print(tab)
+cat("Assigned identically:", round(sum(apply(tab, 1, max)) / sum(tab) * 100, 1), "%\n")
+cat("\nAssigned vs admixed at Q >=", QTHRESH, ":\n"); print(table(dat$Status))
+
+write.csv(dat[, c("IID", "Pop", "Cluster", "Group", "maxQ", "Status",
+                  "Quadrant", paste0("PC", 1:4))],
+          "pca_admixture_assignments.csv", row.names = FALSE)
+```
