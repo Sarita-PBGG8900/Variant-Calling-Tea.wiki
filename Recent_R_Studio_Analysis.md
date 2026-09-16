@@ -1,8 +1,8 @@
 
 ## ADMIXTURE BAR PLOT (K = 3) — styled to match the STRUCTURE K=3 figure
-## Input : tea_admix.3.Q, tea_admix.fam(96-sample set)
-## popmap.txt  (only needed if GROUP_BY = "region")
-## Output: Figure_ADMIXTURE_K3.pdf / .png + assignment table
+Input : tea_admix.3.Q, tea_admix.fam(96-sample set)
+popmap.txt  (only needed if GROUP_BY = "region")
+Output: Figure_ADMIXTURE_K3.pdf / .png + assignment table
 
 ```
 setwd("/Users/ugawoody/Desktop/pca/5_admix_3_clus")
@@ -169,7 +169,9 @@ p <- ggplot(dat, aes(PC1, PC2, colour = Cluster)) +
         legend.title = element_text(face = "bold"))
 
 ggsave("PCA_by_cluster.png", p, width = 8, height = 7, dpi = 300)
-
+```
+## PCA with recent plot 
+```
 library(ggplot2)
 
 setwd("/Users/ugawoody/Desktop/pca/3_pca_final")
@@ -190,9 +192,6 @@ Q$Cluster <- factor(paste0("Cluster", max.col(Q[, 1:K])))
 
 dat <- merge(ev, Q[, c("IID", "Cluster")], by = "IID")
 
-## Plot
-cols <- c("Cluster1" = "#0000FF", "Cluster2" = "#FFA500", "Cluster3" = "#FF0000")
-
 p <- ggplot(dat, aes(PC1, PC2, colour = Cluster)) +
   geom_hline(yintercept = 0, colour = "grey40") +
   geom_vline(xintercept = 0, colour = "grey40") +
@@ -204,7 +203,12 @@ p <- ggplot(dat, aes(PC1, PC2, colour = Cluster)) +
   theme(axis.title   = element_text(face = "bold", size = 16, colour = "black"),
         axis.text    = element_text(face = "bold", size = 13, colour = "black"),
         legend.title = element_text(face = "bold", size = 14),
-        legend.text  = element_text(face = "bold", size = 12))
+        legend.text  = element_text(face = "bold", size = 12),
+        ## legend inside the plot, top-left corner
+        legend.position      = c(0.01, 0.99),
+        legend.justification = c(0, 1),
+        legend.background    = element_blank(),
+        legend.margin        = margin(4, 6, 4, 6))
 
 ggsave("PCA_by_cluster.png", p, width = 8, height = 7, dpi = 300)
 ```
