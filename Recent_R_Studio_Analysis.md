@@ -200,17 +200,61 @@ p <- ggplot(dat, aes(PC1, PC2, colour = Cluster)) +
   labs(x = paste0("PC1 (", pve[1], "%)"),
        y = paste0("PC2 (", pve[2], "%)")) +
   theme_bw(base_size = 14) +
-  theme(axis.title   = element_text(face = "bold", size = 16, colour = "black"),
-        axis.text    = element_text(face = "bold", size = 13, colour = "black"),
-        legend.title = element_text(face = "bold", size = 14),
-        legend.text  = element_text(face = "bold", size = 12),
-        ## legend inside the plot, top-left corner
-        legend.position      = c(0.01, 0.99),
-        legend.justification = c(0, 1),
-        legend.background    = element_blank(),
-        legend.margin        = margin(4, 6, 4, 6))
+  library(ggplot2)
 
-ggsave("PCA_by_cluster.png", p, width = 8, height = 7, dpi = 300)
+setwd("/Users/ugawoody/Desktop/pca/3_pca_final")
+
+K <- 3
+
+## ---- PCA ----
+ev <- read.table("tea_pca.eigenvec")
+colnames(ev) <- c("FID", "IID", paste0("PC", 1:(ncol(ev) - 2)))
+eig <- scan("tea_pca.eigenval")
+pve <- round(eig / sum(eig) * 100, 1)
+
+## ---- ADMIXTURE: each individual goes to its highest-Q cluster ----
+Q   <- read.table(paste0("tea_admix.", K, ".Q"))
+fam <- read.table("tea_admix.fam")
+Q$IID     <- fam$V2
+Q$Cluster <- factor(paste0("Cluster", max.col(Q[, 1:K], ties.method = "first")),
+                    levels = paste0("Cluster", 1:K))
+
+dat <- merge(ev, Q[, c("IID", "Cluster")], by = "IID")
+print(table(dat$Cluster))
+
+## ---- Colours ----
+cols <- c("Cluster1" = "#0000FF",    # blue
+          "Cluster2" = "#FFA500",    # orange
+          "Cluster3" = "#FF0000")    # red
+
+## ---- Theme ----
+th <- theme_bw(base_size = 14) +
+  theme(panel.border      = element_rect(colour = "black", fill = NA, linewidth = 1.1),
+        panel.grid.major  = element_line(colour = "grey88", linewidth = 0.5),
+        panel.grid.minor  = element_blank(),
+        axis.title        = element_text(face = "bold", size = 17, colour = "black"),
+        axis.text         = element_text(face = "bold", size = 14, colour = "black"),
+        axis.ticks        = element_line(colour = "black", linewidth = 0.9),
+        legend.title      = element_text(face = "bold", size = 15),
+        legend.text       = element_text(face = "bold", size = 13),
+        legend.key        = element_blank(),
+        legend.background = element_blank(),
+        legend.position      = c(0.05, 0.88),     # legend inside, top-left
+        legend.justification = c(0, 0.5),
+        plot.margin       = margin(12, 14, 10, 12))
+
+## ---- Plot ----
+p1 <- ggplot(dat, aes(PC1, PC2, colour = Cluster)) +
+  geom_vline(xintercept = 0, colour = "grey25", linewidth = 0.8) +
+  geom_hline(yintercept = 0, colour = "grey25", linewidth = 0.8) +
+  geom_point(size = 3.6, shape = 16) +
+  scale_colour_manual(values = cols, name = "Cluster") +
+  labs(x = paste0("PC1 (", pve[1], "%)"),
+       y = paste0("PC2 (", pve[2], "%)")) +
+  th
+
+ggsave("PCA_by_cluster.png",  p1, width = 8, height = 7, dpi = 300)
+ggsave("PCA_by_cluster.tiff", p1, width = 8, height = 7, dpi = 300)
 ```
 
 ## NEIGHBOR-JOINING TREE coloured by ADMIXTURE cluster (3 clusters, no admixed)
