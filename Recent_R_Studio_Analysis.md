@@ -99,6 +99,39 @@ if (file.exists("popmap.txt")) {
 cat("\nSaved: Figure_ADMIXTURE_K3.pdf / .png and ADMIXTURE_K3_assignments.csv\n")
 split(out$sample, out$assignment)
 ```
+```
+split(out$sample, out$assignment)
+```
+```
+Cluster1
+ [1] "BC01TF"       "Vmed08"       "BC02Purple"   "India1202"    "Vmed02"       "Rog2"         "Vmed03"      
+ [8] "ChiaTsao"     "Ilam05"       "Vmed04"       "India05"      "Rog5"         "Vmed05"       "Bulldog1"    
+[15] "Ilam22"       "Rog6"         "Hawaii"       "Vmed06"       "Ilam06"       "India09"      "Vmed07"      
+[22] "Rog1"         "Ilam02"       "LowlandNepal" "Ilam03"       "Rog3"         "IlamTF"       "SochiN"      
+[29] "India13"      "India11"      "DaveFave3"    "MSUS"         "SuperSochi"   "Vmed55"       "JasonOlong"  
+[36] "MSUSL"        "SochiSA"      "Vmed01"       "FairhopeS"    "KoreanTri"    "MSClone2"     "Korean01"    
+[43] "MSClone1"    
+
+$Cluster2
+ [1] "AssamTF" "VMM"     "VM02"    "VM03"    "VM04"    "VM05"    "VM06"    "VM07"    "VM08"    "UGAbgTF"
+
+$Cluster3
+ [1] "LL01"       "UGA52MP"    "LL02"       "UGA68MP"    "LL03"       "FRS02"      "UGA90EF"    "Tetraploid"
+ [9] "DaveFave1"  "FRS01"      "FRS04"      "TGMTCBL"    "BudyLee"    "DaveFave2"  "YunnanER"   "UGA19EF"   
+[17] "Bigleaf"    "India08"    "UGA90TF"    "AssamST"    "AssamBT"    "Rosea"      "UGA19TF"    "UGA47MP"   
+[25] "UGAbgYL"    "India04"    "SLR02"      "RoseaER"    "YunnanSJ"   "Yabukita"   "UGA46MP"    "UGA02EF"   
+[33] "TGMTCSL"    "UGA04EF"    "SmallLeaf"  "Korean02"   "MSUBeau"    "Gangwondo"  "India06"    "Yutaka"    
+[41] "CarolinaE"  "Rosea02"    "UGA06EF"   
+```
+```
+===== Cluster x Region =====
+          Region
+Cluster    Caucasus EastAsia SouthAsia USA
+  Cluster1        8       10        14  11
+  Cluster2        0        0         1   9
+  Cluster3        0       21         5  17
+```
+
 ## PCA with admix (cluster 1, 2 and 3)
 ```
 library(ggplot2)
