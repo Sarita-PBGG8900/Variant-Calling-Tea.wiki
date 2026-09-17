@@ -307,5 +307,41 @@ paper_tab <- with(mean_tab, data.frame(
 cat("\n===== Table for the paper =====\n")
 print(paper_tab, row.names = FALSE)
 write.csv(paper_tab, "cluster_mean_values_table.csv", row.names = FALSE)
-
 ```
+METHODS
+Assignment of accessions to genetic clusters
+
+Ancestry proportions (Q) for all 96 accessions were estimated with ADMIXTURE v[1.3.0] at K = 3 using [the SNP set used for ADMIXTURE]. Each accession was assigned to the cluster with its highest ancestry proportion, so that every accession belonged to one of three clusters. Accessions with a maximum ancestry proportion below 0.8 were recorded as admixed; this classification was used only to describe the clusters, and admixed accessions were retained in their assigned clusters for all subsequent analyses.
+
+To visualize the clusters, principal component analysis was performed in PLINK v1.9 (--pca), and the first two principal components were plotted in R with accessions colored by cluster. Pairwise genetic distances were calculated in PLINK v1.9 (--distance) and used to build a neighbor-joining tree with the ape package in R, with tips and single-cluster branches colored by cluster. The same distance matrix was displayed as a heatmap with the gplots package, with accessions ordered by hierarchical clustering (Ward's method) and a color bar indicating cluster membership.
+
+Genetic diversity within clusters
+
+Genetic diversity within each cluster was estimated from 75,966 SNPs using the vcfR, adegenet and hierfstat packages in R. Observed heterozygosity (Ho) and expected heterozygosity (He) were calculated for each SNP within each cluster using basic.stats in hierfstat and averaged across SNPs. The inbreeding coefficient was calculated as F<sub>IS</sub> = 1 − (mean Ho / mean He). Individual heterozygosity was calculated as the proportion of heterozygous genotypes among the SNPs genotyped in each accession and averaged within clusters. Values for the full collection were calculated in the same way, with total expected heterozygosity (Ht) used as He.
+
+Nucleotide diversity (π) was calculated for each SNP within each cluster as π = [2n / (2n − 1)] × 2p(1 − p), where p is the frequency of one allele and 2n is the number of allele copies genotyped in the cluster, and was then averaged across SNPs. Because only variable sites were analyzed, these values represent diversity per SNP rather than per base pair. Ninety-five percent confidence intervals for mean π were obtained from 1,000 bootstrap resamples of SNPs.
+
+Statistical comparison of clusters
+
+Differences in π among clusters were tested using the 75,874 SNPs genotyped in all three clusters. Because the same SNPs were measured in each cluster, a Friedman rank sum test was used, with Kendall's W calculated as a measure of effect size (W = χ² / [N(k − 1)], where N is the number of SNPs and k the number of clusters). Pairwise differences between clusters were tested with paired Wilcoxon signed-rank tests, and P-values were adjusted for multiple comparisons using the Bonferroni correction. [Pairwise F<sub>ST</sub> between clusters was estimated following Weir and Cockerham (1984), and the distribution of genetic variation among and within clusters was assessed by AMOVA in poppr, with significance tested using 999 permutations.]
+
+RESULTS
+Cluster composition
+
+Assignment of the 96 accessions to their dominant ancestry component at K = 3 produced two large clusters of equal size (Cluster1 and Cluster3, n = 43 each) and one small cluster (Cluster2, n = 10). Thirty-two accessions (33%) had a maximum ancestry proportion below 0.8 and were considered admixed. Nearly all of these belonged to Cluster1 (16 accessions) and Cluster3 (15 accessions), whereas Cluster2 contained only one admixed accession and had the highest mean ancestry proportion (maxQ = 0.948, compared with 0.859 and 0.861 for Cluster1 and Cluster3). [Cluster2 consisted mainly of the VM seedling family; confirm membership.] [Add one or two sentences describing the PCA, NJ tree and heatmap: e.g., whether Cluster2 formed a distinct group and whether Cluster1 and Cluster3 overlapped.]
+
+Genetic diversity within clusters
+
+Genetic diversity was similar in Cluster1 and Cluster3 (He = 0.237 and 0.243; π = 0.236 and 0.241, respectively) and approached that of the full collection (He = 0.245; π = 0.248). In contrast, Cluster2 showed markedly lower diversity (He = 0.155; π = 0.150), approximately 37% below the other two clusters (Table [X]).
+
+Nucleotide diversity differed significantly among clusters (Friedman test, χ² = 19,070, df = 2, P < 2.2 × 10⁻¹⁶), although the effect size was small (Kendall's W = 0.126). Pairwise comparisons confirmed that Cluster2 was significantly less diverse than both Cluster1 and Cluster3 (paired Wilcoxon signed-rank tests, Bonferroni-corrected P < 2.2 × 10⁻¹⁶; mean differences in π of 0.086 and 0.091, respectively). Although the difference between Cluster1 and Cluster3 was also statistically significant (P = 2.6 × 10⁻²¹), its magnitude was negligible (mean difference in π = 0.005), reflecting the large number of SNPs tested rather than a biologically meaningful difference.
+
+Observed heterozygosity was consistently lower than expected heterozygosity in all clusters (Ho = 0.088–0.110), resulting in high inbreeding coefficients (F<sub>IS</sub> = 0.604, 0.435 and 0.547 for Cluster1, Cluster2 and Cluster3, respectively; 0.603 overall). Mean individual heterozygosity followed the same pattern, being highest in Cluster3 (0.111 ± 0.017), intermediate in Cluster1 (0.095 ± 0.011) and lowest in Cluster2 (0.089 ± 0.008). This heterozygote deficit was comparable to that observed among geographic regions and to values reported in other GBS studies of tea [citation], and is likely to be partly due to the under-calling of heterozygous genotypes in GBS data.
+
+[Differentiation among clusters was low/moderate (pairwise F<sub>ST</sub> = … to …), and AMOVA showed that …% of the genetic variation occurred within clusters and …% among clusters (P = …).]
+
+Overall, the two large clusters were genetically similar and contained most of the admixed accessions, indicating that they represent parts of a continuous gene pool rather than distinct populations. The small, clearly defined and less diverse Cluster2 is consistent with a group of closely related accessions, suggesting that its separation reflects shared parentage rather than a divergent population history.
+
+
+
+
