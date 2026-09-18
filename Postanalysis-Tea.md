@@ -72,6 +72,26 @@ bcftools view -H Tea_96_biallelic.vcf.gz | wc -l
 bcftools index -s Tea_96_biallelic.vcf.gz \
   | awk '{len+=$2; snp+=$3} END{printf "%d SNPs across %s chromosomes, %.1f SNP/Mb\n", snp, NR, snp/(len/1e6)}'
 ```
+```
+GWHGGGN00000001.1       249.3 Mb        7311 SNPs       29.3 SNP/Mb
+GWHGGGN00000002.1       215.2 Mb        6057 SNPs       28.1 SNP/Mb
+GWHGGGN00000003.1       215.5 Mb        5364 SNPs       24.9 SNP/Mb
+GWHGGGN00000004.1       224.2 Mb        6475 SNPs       28.9 SNP/Mb
+GWHGGGN00000005.1       197.6 Mb        5810 SNPs       29.4 SNP/Mb
+GWHGGGN00000006.1       204.8 Mb        5536 SNPs       27.0 SNP/Mb
+GWHGGGN00000007.1       272.8 Mb        5210 SNPs       19.1 SNP/Mb
+GWHGGGN00000008.1       197.4 Mb        5434 SNPs       27.5 SNP/Mb
+GWHGGGN00000009.1       188.9 Mb        4499 SNPs       23.8 SNP/Mb
+GWHGGGN00000010.1       172.9 Mb        4581 SNPs       26.5 SNP/Mb
+GWHGGGN00000011.1       143.9 Mb        3673 SNPs       25.5 SNP/Mb
+GWHGGGN00000012.1       160.4 Mb        4716 SNPs       29.4 SNP/Mb
+GWHGGGN00000013.1       156.8 Mb        3567 SNPs       22.8 SNP/Mb
+GWHGGGN00000014.1       171.1 Mb        3805 SNPs       22.2 SNP/Mb
+GWHGGGN00000015.1       137.0 Mb        3928 SNPs       28.7 SNP/Mb
+
+TOTAL   2.91 Gb 75966 SNPs      26.1 SNP/Mb
+```
+
 ## 
 
 A total of **75,966 biallelic SNPs** were identified across **15 chromosomes** in **96 accessions** after filtering for a **minor allele frequency (MAF) ≥ 0.05**, **minor allele count (MAC) ≥ 3**, and **missingness ≤ 20%**. The filtered dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**. The overall SNP density was approximately **26.1 SNPs per Mb**, corresponding to **one SNP every 38 kb**.
