@@ -72,6 +72,7 @@ bcftools view -H Tea_96_biallelic.vcf.gz | wc -l
 bcftools index -s Tea_96_biallelic.vcf.gz \
   | awk '{len+=$2; snp+=$3} END{printf "%d SNPs across %s chromosomes, %.1f SNP/Mb\n", snp, NR, snp/(len/1e6)}'
 ```
+
 ```
 GWHGGGN00000001.1       249.3 Mb        7311 SNPs       29.3 SNP/Mb
 GWHGGGN00000002.1       215.2 Mb        6057 SNPs       28.1 SNP/Mb
@@ -91,7 +92,39 @@ GWHGGGN00000015.1       137.0 Mb        3928 SNPs       28.7 SNP/Mb
 
 TOTAL   2.91 Gb 75966 SNPs      26.1 SNP/Mb
 ```
+```
+VCF=/scratch/sp66927/10_post_analysis/1_all_vcfs/Tea_96_biallelic.vcf.gz
 
+bcftools view -v snps -m2 -M2 "$VCF" \
+| bcftools query -f '%REF\t%ALT\n' \
+| awk 'BEGIN{OFS="\t"}
+length($1)==1 && length($2)==1 {
+    r=toupper($1); a=toupper($2)
+    p=(r<a) ? r"/"a : a"/"r
+    c[p]++; n++
+    if (p=="A/G" || p=="C/T") ts++; else tv++
+}
+END{
+    printf "Transitions\t%d\t%.2f %%\n",   ts, 100*ts/n
+    printf "Transversions\t%d\t%.2f %%\n", tv, 100*tv/n
+    printf "Ts/Tv\t%.2f\n", ts/tv
+    split("A/G C/T A/C A/T G/T C/G", k, " ")
+    for (i=1; i<=6; i++) printf "%s\t%d\t%.2f %%\n", k[i], c[k[i]], 100*c[k[i]]/n
+}' | tee Tea_96_TsTv_summary.txt
+
+```
+## SNP Summary
+```
+Transitions	57890	76.21 %
+Transversions	18076	23.79 %
+Ts/Tv	3.20
+A/G	29001	38.18 %
+C/T	28889	38.03 %
+A/C	4737	6.24 %
+A/T	4823	6.35 %
+G/T	4862	6.40 %
+C/G	3654	4.81 %
+```
 ## 
 
 A total of **75,966 biallelic SNPs** were identified across **15 chromosomes** in **96 accessions** after filtering for a **minor allele frequency (MAF) ≥ 0.05**, **minor allele count (MAC) ≥ 3**, and **missingness ≤ 20%**. The filtered dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**. The overall SNP density was approximately **26.1 SNPs per Mb**, corresponding to **one SNP every 38 kb**.
