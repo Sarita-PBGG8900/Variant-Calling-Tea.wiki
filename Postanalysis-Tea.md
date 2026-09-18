@@ -127,8 +127,9 @@ C/G	3654	4.81 %
 ```
 ## 
 
-A total of **75,966 biallelic SNPs** were identified across **15 chromosomes** in **96 accessions** after filtering for a **minor allele frequency (MAF) ≥ 0.05**, **minor allele count (MAC) ≥ 3**, and **missingness ≤ 20%**. The filtered dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 2.67**. The overall SNP density was approximately **26.1 SNPs per Mb**, corresponding to **one SNP every 38 kb**.
+A total of **75,966 biallelic SNPs** were identified across **15 chromosomes** , spanning approximately **2.91 Gb** of the genome.in **96 accessions** after filtering for a **minor allele frequency (MAF) ≥ 0.05**, **minor allele count (MAC) ≥ 3**, and **missingness ≤ 20%**. The filtered dataset had a **mean sequencing depth of 3.46×** and a **transition/transversion (Ts/Tv) ratio of 3.20**. The overall SNP density was approximately **26.1 SNPs per Mb**, corresponding to **one SNP every 38 kb**.
 
+A total of 75,966 biallelic SNPs were identified across the 96 tea accessions. Transitions (57,890; 76.21%) greatly outnumbered transversions (18,076; 23.79%), giving a Ts/Tv ratio of 3.20. The two transition types occurred at nearly equal frequencies (A/G: 38.18%; C/T: 38.03%), while the four transversion types were much less common, with A/C (6.24%), A/T (6.35%) and G/T (6.40%) at similar levels and C/G the rarest (4.81%). The high Ts/Tv ratio indicates a strong transition bias and supports the reliability of the SNP calls.
 
 
 ## For LD prune and PCA
