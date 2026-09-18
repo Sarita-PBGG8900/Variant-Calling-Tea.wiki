@@ -11,8 +11,8 @@ dist_file    <- "tea_all_dist.mdist"       # PLINK distance matrix
 id_file      <- "tea_all_dist.mdist.id"    # PLINK IDs (FID IID)
 cluster_file <- "admixture_K3_cluster_assignments.csv"   # 2 columns: ID, Cluster (Cluster1/2/3)
 
-n_blocks <- 6            # number of blocks to cut the dendrogram into (try 5-8)
-hc_method <- "average"   # use the same method as your original heatmap
+n_blocks <- 7           # number of blocks to cut the dendrogram into (try 5-8)
+hc_method <- "ward.D2"   # use the same method as your original heatmap
 
 # ---------------------------- 2. Packages -----------------------------------
 if (!requireNamespace("pheatmap", quietly = TRUE)) install.packages("pheatmap")
@@ -25,15 +25,28 @@ ids <- sub("^[A-H][0-9]{2}_", "", ids)   # A01_LL01 -> LL01
 dimnames(d) <- list(ids, ids)
 cat("Accessions in distance matrix:", nrow(d), "\n")
 
-# ---------------------------- 4. Read ADMIXTURE clusters --------------------
-cl <- read.csv(cluster_file, stringsAsFactors = FALSE)
-colnames(cl)[1:2] <- c("ID", "Cluster")
 
-missing <- setdiff(ids, cl$ID)
-if (length(missing) > 0) {
-  warning("These accessions have no cluster assignment: ",
-          paste(missing, collapse = ", "))
-}
+# ---------------------------- 4. ADMIXTURE clusters -------------------------
+C1 <- c("BC01TF","Vmed08","BC02Purple","India1202","Vmed02","Rog2","Vmed03","ChiaTsao",
+        "Ilam05","Vmed04","India05","Rog5","Vmed05","Bulldog1","Ilam22","Rog6","Hawaii",
+        "Vmed06","Ilam06","India09","Vmed07","Rog1","Ilam02","LowlandNepal","Ilam03","Rog3",
+        "IlamTF","SochiN","India13","India11","DaveFave3","MSUS","SuperSochi","Vmed55",
+        "JasonOlong","MSUSL","SochiSA","Vmed01","FairhopeS","KoreanTri","MSClone2",
+        "Korean01","MSClone1")
+C2 <- c("AssamTF","VMM","VM02","VM03","VM04","VM05","VM06","VM07","VM08","UGAbgTF")
+C3 <- c("LL01","UGA52MP","LL02","UGA68MP","LL03","FRS02","UGA90EF","Tetraploid",
+        "DaveFave1","FRS01","FRS04","TGMTCBL","BudyLee","DaveFave2","YunnanER","UGA19EF",
+        "Bigleaf","India08","UGA90TF","AssamST","AssamBT","Rosea","UGA19TF","UGA47MP",
+        "UGAbgYL","India04","SLR02","RoseaER","YunnanSJ","Yabukita","UGA46MP","UGA02EF",
+        "TGMTCSL","UGA04EF","SmallLeaf","Korean02","MSUBeau","Gangwondo","India06",
+        "Yutaka","CarolinaE","Rosea02","UGA06EF")
+
+cl <- data.frame(ID = c(C1, C2, C3),
+                 Cluster = rep(c("Cluster1", "Cluster2", "Cluster3"),
+                               c(length(C1), length(C2), length(C3))))
+
+cat("Matched accessions:", sum(ids %in% cl$ID), "of", length(ids), "\n")   # should be 96
+
 
 # ---------------------------- 5. Clustering and blocks ----------------------
 hc     <- hclust(as.dist(d), method = hc_method)
