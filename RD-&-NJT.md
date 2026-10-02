@@ -166,9 +166,9 @@ stopifnot(!any(is.na(region)))                     # stops if names don't match
 region <- factor(region)
 
 cols <- c("Caucasus"  = "#00FF00",   # green
-         "EastAsia"  = "#FF0000",   # red 
-         "SouthAsia" =  "#0000FF",   # blue
-         "USA"       = "#FFA500")   # orange
+          "EastAsia"  = "#FF0000",   # red 
+          "SouthAsia" =  "#0000FF",   # blue
+          "USA"       = "#FFA500")   # orange
 
 tipcol <- cols[as.character(region)]
 names(tipcol) <- rownames(d)                       # name by sample
@@ -193,7 +193,7 @@ tip_region <- setNames(as.character(region)[match(tree$tip.label, rownames(d))],
 for (i in seq_len(nedge)) {
   node <- tree$edge[i, 2]
   tips <- if (node <= ntip) tree$tip.label[node] else
-            extract.clade(tree, node)$tip.label
+    extract.clade(tree, node)$tip.label
   regs <- unique(tip_region[tips])
   if (length(regs) == 1) edge_colors[i] <- cols[regs]
 }
@@ -214,36 +214,24 @@ draw_labeled <- function() {
        label.offset = LABEL_OFFSET,
        no.margin    = TRUE)
   tiplabels(pch = 19, col = tip_colors, cex = DOT_CEX)
-  legend("topright", legend = levels(region), text.font = 2,
-         col = cols[levels(region)], pch = 19, bty = "n", cex = 1.1)
-}
-
-pdf("Figure_NJ_tree_labels.pdf", width = 14, height = 14); draw_labeled(); dev.off()
-png("Figure_NJ_tree_labels.png", width = 14, height = 14,
-    units = "in", res = 600);                      draw_labeled(); dev.off()
-
-## ---- 7. Version B: dots only, bold branches (main figure) -----------------
-draw_dots <- function() {
-  plot(tree, type = "fan", show.tip.label = FALSE,
-       edge.color = edge_colors,
-       edge.width = EDGE_WIDTH,
-       no.margin  = TRUE)
-  tiplabels(pch = 19, col = tip_colors, cex = 1.3)
+  usr <- par("usr")                       # plot limits: x1, x2, y1, y2
   legend(x = usr[2] * 0.70, y = usr[4] * 0.95,
          legend = levels(region), text.font = 2,
          col = cols[levels(region)], pch = 19, bty = "n", cex = 1.5)
 }
 
-pdf("Figure_NJ_tree_dots.pdf", width = 9, height = 9); draw_dots(); dev.off()
-png("Figure_NJ_tree_dots.png", width = 9, height = 9,
-    units = "in", res = 600);                      draw_dots(); dev.off()
+pdf("Figure_NJ_tree_labelsL.pdf", width = 14, height = 14); draw_labeled(); dev.off()
+png("Figure_NJ_tree_labelsL.png", width = 14, height = 14,
+    units = "in", res = 600);                      draw_labeled(); dev.off()
+
+
 
 ## ---- 8. Save tree file for FigTree / iTOL ----------------------------------
 write.tree(tree, file = "tea_all_NJ.newick")
 
 cat("Saved:\n",
-    "  Figure_NJ_tree_labels.pdf / .png  (bold names + bold branches)\n",
-    "  Figure_NJ_tree_dots.pdf / .png    (dots only)\n",
+    "  Figure_NJ_tree_labelsL.pdf / .png  (bold names + bold branches)\n",
+
     "  tea_all_NJ.newick\n")
 ```
 ## NJT Updated version with a few changes 
