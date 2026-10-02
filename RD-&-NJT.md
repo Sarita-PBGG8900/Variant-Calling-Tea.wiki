@@ -121,8 +121,8 @@ dev.off()
 
 cat("\nSaved: Figure_read_depthL.pdf and Figure_read_depthL.png in", getwd(), "\n")
 ```
-## NJT
-## NJT (previous based on region) Here colors were fixed according to Admixture (recent update)
+
+## NJT (previous based on region). Here, colors were fixed according to Admixture (recent update)
 ```
 ## ===========================================================================
 ## NEIGHBOR-JOINING TREE — FINAL v3 (Yadav et al. Fig. 3A style)
@@ -141,7 +141,6 @@ cat("\nSaved: Figure_read_depthL.pdf and Figure_read_depthL.png in", getwd(), "\
 ## ===========================================================================
 
 setwd("/Users/ugawoody/Desktop/pca/NJT")
-libr
 # install.packages("ape")     # run once if needed
 library(ape)
 
@@ -150,9 +149,9 @@ id_file   <- "tea_all_dist.mdist.id"
 
 ## ---- Appearance settings (tweak these if needed) --------------------------
 LABEL_CEX    <- 0.70     # tip name size       (smaller if names crowd)
-LABEL_OFFSET <- 0.006    # gap between dot and name
+LABEL_OFFSET <- 0.010    # gap between dot and name
 EDGE_WIDTH   <- 2.2      # branch thickness    (higher = bolder lines)
-DOT_CEX      <- 0.8      # dot size on labeled figure
+DOT_CEX      <- 1.4     # dot size on labeled figure
 
 ## ---- 1. Read the distance matrix ------------------------------------------
 d   <- as.matrix(read.table(dist_file))
@@ -230,8 +229,9 @@ draw_dots <- function() {
        edge.width = EDGE_WIDTH,
        no.margin  = TRUE)
   tiplabels(pch = 19, col = tip_colors, cex = 1.3)
-  legend("topright", legend = levels(region), text.font = 2,
-         col = cols[levels(region)], pch = 19, bty = "n", cex = 1.2)
+  legend(x = usr[2] * 0.70, y = usr[4] * 0.95,
+         legend = levels(region), text.font = 2,
+         col = cols[levels(region)], pch = 19, bty = "n", cex = 1.5)
 }
 
 pdf("Figure_NJ_tree_dots.pdf", width = 9, height = 9); draw_dots(); dev.off()
@@ -245,4 +245,166 @@ cat("Saved:\n",
     "  Figure_NJ_tree_labels.pdf / .png  (bold names + bold branches)\n",
     "  Figure_NJ_tree_dots.pdf / .png    (dots only)\n",
     "  tea_all_NJ.newick\n")
+```
+## NJT Updated version with a few changes 
+
+```
+## ===========================================================================
+## NEIGHBOR-JOINING TREE — FINAL v3 (Yadav et al. Fig. 3A style)
+##
+##  - BOLD tip labels, colored by region
+##  - BOLD (thick) branches, colored by region where a clade is region-pure
+##  - plate-well prefixes not stripped, labels offset so dots don't overlap text
+##
+## Input : tea_all_dist.mdist + tea_all_dist.mdist.id   (PLINK --distance)
+##         popmap.txt
+## Output: Figure_NJ_tree_labels.pdf/.png   (names + dots, for supplement)
+##         Figure_NJ_tree_dots.pdf/.png     (dots only, for main figure)
+##         tea_all_NJ.newick                (for FigTree / iTOL)
+##
+## RUN WITH: Cmd+Shift+S  (Source) so the whole file runs top to bottom.
+## ===========================================================================
+
+setwd("/Users/ugawoody/Desktop/pca/NJT")
+
+# install.packages("ape")     # run once if needed
+library(ape)
+
+dist_file <- "tea_all_dist.mdist"     # 96-sample set; tea_v2_dist.mdist for 81
+id_file   <- "tea_all_dist.mdist.id"
+
+## ---- Appearance settings (tweak these if needed) --------------------------
+LABEL_CEX    <- 0.70     # tip name size       (smaller if names crowd)
+LABEL_OFFSET <- 0.010    # gap between dot and name
+EDGE_WIDTH   <- 2.2      # branch thickness    (higher = bolder lines)
+DOT_CEX      <- 1.4      # dot size on labeled figure
+
+## ---- 1. Read the distance matrix ------------------------------------------
+d   <- as.matrix(read.table(dist_file))
+ids <- read.table(id_file)                         # V1 = FID, V2 = IID
+rownames(d) <- colnames(d) <- ids$V2
+
+## ---- 1b. Get the tube / well code for each sample --------------------------
+## Pulls a code like A01 ... H12 out of the FID (V1) or IID (V2) in the .id file.
+well_pattern <- "[A-H][0-9]{1,2}"
+
+get_well <- function(x) {
+  m <- regmatches(x, regexpr(well_pattern, x))
+  out <- rep(NA_character_, length(x))
+  out[grepl(well_pattern, x)] <- m
+  out
+}
+
+tube <- get_well(ids$V1)                     # try FID first
+tube[is.na(tube)] <- get_well(ids$V2)[is.na(tube)]   # then IID
+
+## If your tube codes are in a separate file instead, use this:
+##   tubes <- read.table("tube_codes.txt", col.names = c("sample", "tube"))
+##   tube  <- tubes$tube[match(ids$V2, tubes$sample)]
+
+names(tube) <- ids$V2
+if (any(is.na(tube))) warning("No tube code found for: ",
+                              paste(ids$V2[is.na(tube)], collapse = ", "))
+
+## Label shown on the tree, e.g. "A01_TeaSample12"
+## Label shown on the tree: only add the tube code if the name doesn't already have it
+has_code <- !is.na(tube) & mapply(grepl, tube, ids$V2, fixed = TRUE)
+
+display_label <- ifelse(is.na(tube) | has_code,
+                        ids$V2,                         # already has the code, keep as is
+                        paste0(tube, "_", ids$V2))      # add the code to the front
+names(display_label) <- ids$V2
+
+
+## ---- 2. Attach region information ------------------------------------------
+popmap <- read.table("popmap.txt", col.names = c("sample", "pop", "region"))
+region <- popmap$region[match(rownames(d), popmap$sample)]
+stopifnot(!any(is.na(region)))                     # stops if names don't match
+
+region <- factor(region)
+
+cols <- c("Caucasus"  = "#00FF00",   # green
+          "EastAsia"  = "#FF0000",   # red 
+          "SouthAsia" =  "#0000FF",   # blue
+          "USA"       = "#FFA500")   # orange
+
+tipcol <- cols[as.character(region)]
+names(tipcol) <- rownames(d)                       # name by sample
+
+## ---- 3. Build the neighbor-joining tree ------------------------------------
+tree <- nj(as.dist(d))
+tree <- ladderize(tree)
+
+tip_colors <- tipcol[tree$tip.label]               # colors in tree tip order
+stopifnot(!any(is.na(tip_colors)))
+
+## ---- 4. Color the BRANCHES by region ---------------------------------------
+## A branch takes a region color only if every tip below it is from that
+## region; branches leading to mixed clades stay grey.
+ntip  <- length(tree$tip.label)
+nedge <- nrow(tree$edge)
+edge_colors <- rep("grey60", nedge)
+
+tip_region <- setNames(as.character(region)[match(tree$tip.label, rownames(d))],
+                       tree$tip.label)
+
+for (i in seq_len(nedge)) {
+  node <- tree$edge[i, 2]
+  tips <- if (node <= ntip) tree$tip.label[node] else
+    extract.clade(tree, node)$tip.label
+  regs <- unique(tip_region[tips])
+  if (length(regs) == 1) edge_colors[i] <- cols[regs]
+}
+
+
+
+## ---- 6. Version A: black labels + colored branches + colored dots --------
+tree_plot <- tree
+tree_plot$tip.label <- display_label[tree$tip.label]   # add tube codes
+
+draw_labeled <- function() {
+  plot(tree_plot, type = "fan",
+       tip.color    = "black",                     # black sample names
+       edge.color   = edge_colors,                 # region-colored branches
+       edge.width   = EDGE_WIDTH,
+       cex          = LABEL_CEX,
+       font         = 2.5,
+       label.offset = LABEL_OFFSET,
+       no.margin    = TRUE)
+  tiplabels(pch = 19, col = tip_colors, cex = DOT_CEX)   # region-colored dots
+  usr <- par("usr")                       # plot limits: x1, x2, y1, y2
+  legend(x = usr[2] * 0.70, y = usr[4] * 0.95,
+         legend = levels(region), text.font = 2,
+         col = cols[levels(region)], pch = 19, bty = "n", cex = 1.5)
+}
+
+
+pdf("Figure_NJ_tree_labels.pdf", width = 14, height = 14); draw_labeled(); dev.off()
+png("Figure_NJ_tree_labels.png", width = 14, height = 14,
+    units = "in", res = 600);                      draw_labeled(); dev.off()
+
+
+
+## ---- 7. Version B: region-colored labels + colored branches + colored dots --
+draw_colored <- function() {
+  plot(tree_plot, type = "fan",
+       tip.color    = tip_colors,                  # labels colored by region
+       edge.color   = edge_colors,                 # region-colored branches
+       edge.width   = EDGE_WIDTH,
+       cex          = LABEL_CEX,
+       font         = 2.5,
+       label.offset = LABEL_OFFSET,
+       no.margin    = TRUE)
+  tiplabels(pch = 19, col = tip_colors, cex = DOT_CEX)   # region-colored dots
+  usr <- par("usr")                       # plot limits: x1, x2, y1, y2
+  legend(x = usr[2] * 0.70, y = usr[4] * 0.95,
+         legend = levels(region), text.font = 2,
+         col = cols[levels(region)], pch = 19, bty = "n", cex = 1.5)
+}
+
+pdf("Figure_NJ_tree_colored_labels.pdf", width = 14, height = 14); draw_colored(); dev.off()
+png("Figure_NJ_tree_colored_labels.png", width = 14, height = 14,
+    units = "in", res = 600);                              draw_colored(); dev.off()
+
+
 ```
