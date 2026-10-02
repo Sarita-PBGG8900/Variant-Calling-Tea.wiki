@@ -380,7 +380,7 @@ Region      Q1 (+,+) Q2 (-,+) Q3 (-,-) Q4 (+,-)
 ```
 ## above after the VMM drop -15 with total 81 samples
 
-## NJT (previous based on region)
+## NJT (previous based on region) Here colors were fixed according to Admixture (recent update)
 ```
 ## ===========================================================================
 ## NEIGHBOR-JOINING TREE — FINAL v3 (Yadav et al. Fig. 3A style)
@@ -424,9 +424,9 @@ stopifnot(!any(is.na(region)))                     # stops if names don't match
 
 region <- factor(region)
 
-cols <- c("Caucasus"  = "#FF0000",   # red
-         "EastAsia"  = "#0000FF",   # blue
-         "SouthAsia" = "#00FF00",   # green
+cols <- c("Caucasus"  = "#00FF00",   # green
+         "EastAsia"  = "#FF0000",   # red 
+         "SouthAsia" =  "#0000FF",   # blue
          "USA"       = "#FFA500")   # orange
 
 tipcol <- cols[as.character(region)]
@@ -716,10 +716,11 @@ if (any(is.na(reg)))
   cat("\nWARNING: no region for:",
       paste(colnames(dp)[is.na(reg)], collapse = ", "), "\n")
 
-pal <- c("Caucasus"  = "#FF0000",     # red
-         "EastAsia"  = "#0000FF",     # blue
-         "SouthAsia" = "#00FF00",     # green
+pal <- c("Caucasus"  = "#00FF00",     # green
+         "EastAsia"  = "#FF0000",     # red
+         "SouthAsia" = "#0000FF",     # blue
          "USA"       = "#FFA500")     # orange
+
 
 boxcol <- pal[reg]
 boxcol[is.na(boxcol)] <- "grey80"
@@ -770,13 +771,13 @@ draw_depth <- function() {
 graphics.off()
 draw_depth()                                   # on-screen preview
 
-pdf("Figure_read_depth.pdf", width = 16, height = 7)
+pdf("Figure_read_depth.pdLf", width = 16, height = 7)
 draw_depth()
 dev.off()
 
-png("Figure_read_depth.png", width = 16, height = 7, units = "in", res = 600)
+png("Figure_read_depthL.png", width = 16, height = 7, units = "in", res = 600)
 draw_depth()
 dev.off()
 
-cat("\nSaved: Figure_read_depth.pdf and Figure_read_depth.png in", getwd(), "\n")
+cat("\nSaved: Figure_read_depthL.pdf and Figure_read_depthL.png in", getwd(), "\n")
 ```
