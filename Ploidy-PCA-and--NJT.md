@@ -127,5 +127,152 @@ cat("\nVariance explained (%):\n")
 print(setNames(pve[1:min(10, length(pve))], paste0("PC", 1:min(10, length(pve)))))
 cat("\nSaved: PCA_ploidy.pdf / .png / .tiff\n")
 
+```
 
+## NJT (by ploidy levels)
+```## ===========================================================================
+## NEIGHBOR-JOINING TREE — colored by PLOIDY
+##  - dots + branches colored by ploidy (Diploid / Triploid / Tetraploid)
+##  - Unknown samples in grey
+##  - tube codes (A01 ...) included in tip names
+##
+## Input : tea_all_dist.mdist + tea_all_dist.mdist.id   (PLINK --distance)
+##         ploidy.txt  (sample ID + Diploid / Triploid / Tetraploid / Unknown)
+## Output: NJ_ploidy_black_labels.pdf / .png
+##         NJ_ploidy_colored_labels.pdf / .png
+##         tea_all_NJ_ploidy.newick
+##
+## RUN WITH: Cmd+Shift+S (Source)
+## ===========================================================================
+
+setwd("/Users/ugawoody/Desktop/pca/NJT")
+
+library(ape)
+
+dist_file   <- "tea_all_dist.mdist"
+id_file     <- "tea_all_dist.mdist.id"
+ploidy_file <- "ploidy.txt"          # full path if it is in another folder
+
+## ---- Appearance settings --------------------------------------------------
+LABEL_CEX    <- 0.70     # tip name size
+LABEL_OFFSET <- 0.010    # gap between dot and name
+EDGE_WIDTH   <- 2.2      # branch thickness
+DOT_CEX      <- 1.4      # dot size
+LEGEND_INSET <- c(0.06, 0.08)   # c(move left, move down)
+
+## TRUE  = a clade is colored if all its KNOWN tips share one ploidy
+##         (Unknown tips are ignored when deciding the clade color)
+## FALSE = a clade is colored only if ALL tips share one ploidy (strict)
+IGNORE_UNKNOWN <- FALSE
+
+ploidy_cols <- c("Diploid"    = "#9D00FF",   # electric violet
+                 "Triploid"   =  "#DC143C",   # crimson
+                 "Tetraploid" = "#00C957",   # emerald
+                 "Unknown"    = "grey70")
+
+## ---- 1. Read the distance matrix ------------------------------------------
+d   <- as.matrix(read.table(dist_file))
+ids <- read.table(id_file, stringsAsFactors = FALSE)   # V1 = FID, V2 = IID
+rownames(d) <- colnames(d) <- ids$V2
+
+## ---- 1b. Tube / well codes for tip names -----------------------------------
+well_pattern <- "[A-H][0-9]{1,2}"
+get_well <- function(x) {
+  out <- rep(NA_character_, length(x))
+  hit <- grepl(well_pattern, x)
+  out[hit] <- regmatches(x, regexpr(well_pattern, x))
+  out
+}
+tube <- get_well(ids$V1)
+tube[is.na(tube)] <- get_well(ids$V2)[is.na(tube)]
+
+has_code <- !is.na(tube) & mapply(grepl, tube, ids$V2, fixed = TRUE)
+display_label <- ifelse(is.na(tube) | has_code, ids$V2, paste0(tube, "_", ids$V2))
+names(display_label) <- ids$V2
+
+## ---- 2. Read ploidy (header row optional) ---------------------------------
+pl <- read.table(ploidy_file, header = FALSE, stringsAsFactors = FALSE)[, 1:2]
+colnames(pl) <- c("sample", "ploidy")
+pl$ploidy <- trimws(pl$ploidy)
+if (!pl$ploidy[1] %in% names(ploidy_cols)) pl <- pl[-1, ]   # drop header row
+
+missing_ids <- setdiff(pl$sample, rownames(d))
+if (length(missing_ids) > 0)
+  warning("IDs in ploidy.txt not found in tree: ", paste(missing_ids, collapse = ", "))
+
+ploidy <- pl$ploidy[match(rownames(d), pl$sample)]
+ploidy[is.na(ploidy)] <- "Unknown"                 # samples not listed
+
+bad <- setdiff(unique(ploidy), names(ploidy_cols))
+if (length(bad) > 0)
+  stop("Unexpected ploidy value(s): ", paste(bad, collapse = ", "))
+
+ploidy <- factor(ploidy, levels = names(ploidy_cols))
+names(ploidy) <- rownames(d)
+
+cat("\nPloidy counts:\n"); print(table(ploidy))
+
+## ---- 3. Build the neighbor-joining tree ------------------------------------
+tree <- nj(as.dist(d))
+tree <- ladderize(tree)
+
+tip_ploidy <- as.character(ploidy[tree$tip.label])
+names(tip_ploidy) <- tree$tip.label
+tip_colors <- ploidy_cols[tip_ploidy]
+stopifnot(!any(is.na(tip_colors)))
+
+## ---- 4. Color the BRANCHES by ploidy ---------------------------------------
+ntip  <- length(tree$tip.label)
+nedge <- nrow(tree$edge)
+edge_colors <- rep("grey60", nedge)
+
+for (i in seq_len(nedge)) {
+  node <- tree$edge[i, 2]
+  tips <- if (node <= ntip) tree$tip.label[node] else
+    extract.clade(tree, node)$tip.label
+  regs <- unique(tip_ploidy[tips])
+  if (IGNORE_UNKNOWN) regs <- setdiff(regs, "Unknown")
+  if (length(regs) == 1 && regs != "Unknown") edge_colors[i] <- ploidy_cols[regs]
+}
+
+## ---- 5. Tree copy with tube codes in the names -----------------------------
+tree_plot <- tree
+tree_plot$tip.label <- display_label[tree$tip.label]
+
+## label colors for the colored version (Unknown names darker so readable)
+label_colors <- tip_colors
+label_colors[tip_ploidy == "Unknown"] <- "grey45"
+
+## ---- 6. Drawing function ---------------------------------------------------
+draw_tree <- function(lab_col) {
+  plot(tree_plot, type = "fan",
+       tip.color    = lab_col,
+       edge.color   = edge_colors,
+       edge.width   = EDGE_WIDTH,
+       cex          = LABEL_CEX,
+       font         = 2,
+       label.offset = LABEL_OFFSET,
+       no.margin    = TRUE)
+  tiplabels(pch = 21, bg = tip_colors, col = "black", cex = DOT_CEX)
+  legend("topright", legend = names(ploidy_cols), text.font = 2,
+         pt.bg = ploidy_cols, col = "black", pch = 21,
+         pt.cex = 1.6, cex = 1.1, bty = "n", inset = LEGEND_INSET)
+}
+
+## ---- 7. Save both versions -------------------------------------------------
+pdf("NJ_ploidy_black_labels.pdf", width = 14, height = 14); draw_tree("black"); dev.off()
+png("NJ_ploidy_black_labels.png", width = 14, height = 14,
+    units = "in", res = 600);                               draw_tree("black"); dev.off()
+
+pdf("NJ_ploidy_colored_labels.pdf", width = 14, height = 14); draw_tree(label_colors); dev.off()
+png("NJ_ploidy_colored_labels.png", width = 14, height = 14,
+    units = "in", res = 600);                                 draw_tree(label_colors); dev.off()
+
+## ---- 8. Save tree file -----------------------------------------------------
+write.tree(tree_plot, file = "tea_all_NJ_ploidy.newick")
+
+cat("\nSaved:\n",
+    "  NJ_ploidy_black_labels.pdf / .png\n",
+    "  NJ_ploidy_colored_labels.pdf / .png\n",
+    "  tea_all_NJ_ploidy.newick\n")
 ```
